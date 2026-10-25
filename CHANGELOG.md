@@ -4,6 +4,15 @@ All notable changes to MacMaster are listed here. Versions follow [Semantic Vers
 The app reads this file for its "What's New" window, so keep the format: `## [x.y.z] - YYYY-MM-DD`,
 then `### Group` headings with `- ` bullets.
 
+## [0.5.1] - 2026-10-25
+
+### Added
+- **Cleaner: Memory.** See which apps hold your RAM, with each app's helper and background processes counted together. Idle apps and apps that opened at login are marked. Select idle apps and quit them in one click (gracefully, so they can ask to save), optionally clearing the file cache too, and see how much memory came back. A shortcut opens Login Items so those apps stop starting with your Mac.
+
+### Fixed
+- Free RAM no longer looks like it does nothing: it only clears cached files, and now says so and points to Cleaner › Memory for app memory.
+- The optimizer now suggests quitting idle apps that run several processes (browsers, Electron apps). A short spike in one helper used to hide them.
+
 ## [0.5.0] - 2026-10-21
 
 ### Added

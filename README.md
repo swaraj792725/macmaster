@@ -29,7 +29,7 @@ subscription, no telemetry and no third-party code. Nothing you scan, clean or m
 
 | | |
 |---|---|
-| <img src="docs/screenshots/cleaner.png" width="440" alt="Cleaner"> | **Cleaner.** A smart scan of caches, logs, developer junk (Xcode DerivedData, npm, pip, Homebrew, Gradle…), old installers and Time Machine local snapshots. You review everything before it goes. Auto-clean can run on a schedule. |
+| <img src="docs/screenshots/cleaner.png" width="440" alt="Cleaner"> | **Cleaner.** A smart scan of caches, logs, developer junk (Xcode DerivedData, npm, pip, Homebrew, Gradle…), old installers and Time Machine local snapshots. You review everything before it goes. Auto-clean can run on a schedule. The Memory tab shows which apps hold RAM (helpers included), which ones opened at login, and quits the idle ones you pick. |
 | <img src="docs/screenshots/uninstaller.png" width="440" alt="Uninstaller"> | **Uninstaller.** Removes an app together with its containers, group containers, launch agents and daemons, helpers, receipts and crash logs. **Leftover Hunter** finds files from apps you already deleted. |
 | <img src="docs/screenshots/optimizer.png" width="440" alt="Optimizer"> | **Optimizer.** Plain-language recommendations for memory, CPU, disk and startup items, each with the expected gain. One click applies them. |
 
