@@ -131,10 +131,10 @@ final class ToolsQuickActionsModel {
             return r.status == 0 ? ToolsActionResult(ok: true, message: "Spotlight is re-indexing")
                                  : ToolsActionResult(ok: false, message: ToolsAdmin.isCancelled(r) ? "Cancelled" : "Spotlight rebuild failed: \(r.stderr)")
         }),
-        ToolsQuickAction(id: "ram", title: "Free up RAM", detail: "Purge inactive memory and disk caches.",
+        ToolsQuickAction(id: "ram", title: "Free up RAM", detail: "Clear cached files. Quit apps in Cleaner › Memory to free app memory.",
                          symbol: "memorychip", colors: [Color(hex: 0x60A5FA), Color(hex: 0x6366F1)], admin: true, run: {
             let r = await ToolsAdmin.run("/usr/sbin/purge", [], prompt: "MacMaster needs administrator access to free up memory.")
-            return r.status == 0 ? ToolsActionResult(ok: true, message: "Memory purged")
+            return r.status == 0 ? ToolsActionResult(ok: true, message: "File cache cleared. Quit idle apps in Cleaner › Memory for more.")
                                  : ToolsActionResult(ok: false, message: ToolsAdmin.isCancelled(r) ? "Cancelled" : "Purge failed: \(r.stderr)")
         }),
         ToolsQuickAction(id: "launchpad", title: "Reset Launchpad", detail: "Restore the default app layout and restart the Dock.",

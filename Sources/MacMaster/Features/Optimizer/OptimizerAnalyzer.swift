@@ -294,9 +294,10 @@ enum OptimizerScoring {
             .sorted { $0.cpuAvg > $1.cpuAvg }
     }
 
+    /// CPU is summed over an app's helpers, so judge idleness on the average, not a single spike.
     static func idleHeavyApps(_ s: OptimizerSnapshot) -> [OptimizerUsage] {
         s.usage
-            .filter { $0.isApp && !$0.isFrontmost && !isProtected($0) && $0.memory >= 400 << 20 && $0.cpuMax < 0.05 }
+            .filter { $0.isApp && !$0.isFrontmost && !isProtected($0) && $0.memory >= 400 << 20 && $0.cpuAvg < 0.10 }
             .sorted { $0.memory > $1.memory }
     }
 

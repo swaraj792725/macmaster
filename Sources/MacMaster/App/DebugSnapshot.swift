@@ -39,6 +39,12 @@ enum DebugSnapshot {
                                           to: URL(fileURLWithPath: dir).appendingPathComponent("tool-\(tool.rawValue).png"))
                     }
                 }
+                // MM_SNAPSHOT_MEMORY=1: also render Cleaner › Memory once it has scanned.
+                if ProcessInfo.processInfo.environment["MM_SNAPSHOT_MEMORY"] != nil {
+                    await MemoryCleaner.shared.refresh()
+                    await captureTall(AnyView(Page { CleanerMemoryView() }), height: h, dark: dark,
+                                      to: URL(fileURLWithPath: dir).appendingPathComponent("cleaner-memory.png"))
+                }
                 if ProcessInfo.processInfo.environment["MM_SNAPSHOT_QUIT"] != nil { NSApp.terminate(nil) }
                 return
             }

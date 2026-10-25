@@ -41,6 +41,8 @@ enum AppSearchIndex {
 
     private static let cleaner: [SearchEntry] = [
         SearchEntry(.cleaner, crumb: "Smart Scan", "Smart Scan", "scan junk caches logs developer xcode trash", tab: "Smart Scan"),
+        SearchEntry(.cleaner, crumb: "Memory", "Free up memory", "ram memory quit apps idle free used pressure", anchor: "cleaner.memory", tab: "Memory"),
+        SearchEntry(.cleaner, crumb: "Memory", "Apps opened at login", "login items startup boot ram memory", anchor: "cleaner.memory", tab: "Memory"),
         SearchEntry(.cleaner, crumb: "Smart Scan", "Disk usage", "storage free space available", tab: "Smart Scan"),
         SearchEntry(.cleaner, crumb: "Auto-Clean", "Run every", "schedule interval automatic cleaning daily weekly", anchor: "cleaner.auto", tab: "Auto-Clean"),
         SearchEntry(.cleaner, crumb: "Auto-Clean", "Only when plugged in to power", "auto clean battery charger", anchor: "cleaner.auto", tab: "Auto-Clean"),

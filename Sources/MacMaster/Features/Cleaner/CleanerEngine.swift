@@ -175,7 +175,7 @@ final class CleanerEngine {
             ramBusy = false
             if r.ok {
                 let gained = Int64(after) - Int64(before)
-                ramMessage = gained > 0 ? "Memory purged. \(Fmt.bytes(gained)) more available." : "Memory purged."
+                ramMessage = (gained > 0 ? "Cache cleared. \(Fmt.bytes(gained)) more available." : "Cache cleared.") + " App memory only comes back when apps quit: use See what's using RAM."
             } else {
                 ramMessage = r.stderr.contains("-128") ? "Cancelled." : "Could not purge memory: \(r.stderr)"
             }

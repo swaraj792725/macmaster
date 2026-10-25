@@ -311,7 +311,7 @@ final class OptimizerEngine {
         try? await Task.sleep(for: .milliseconds(1200))
         let after = await Task.detached { OptimizerMeasure.read() }.value
         let freed = max(0, Int64(before.memCached) - Int64(after.memCached)) + max(0, Int64(before.memUsed) - Int64(after.memUsed))
-        let summary = freed > 0 ? "Freed \(Fmt.bytes(freed)) of memory." : "Memory released. Nothing noticeable was reclaimable."
+        let summary = (freed > 0 ? "Freed \(Fmt.bytes(freed)) of memory." : "Nothing noticeable was reclaimable.") + " Purge only frees cached files. To free app memory, quit apps in Cleaner › Memory."
         let entry = OptimizerHistoryEntry(date: Date(), source: "memory", tasks: ["Purge inactive memory"], summary: summary,
                                           memoryFreed: freed > 0 ? freed : nil, diskFreed: nil, scoreBefore: nil, scoreAfter: nil)
         history.insert(entry, at: 0)

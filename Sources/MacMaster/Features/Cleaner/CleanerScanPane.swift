@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct CleanerScanPane: View {
+    var openMemory: () -> Void = {}
     private let engine = CleanerEngine.shared
     @State private var expanded: Set<CleanerCategoryID> = []
     @State private var confirming = false
@@ -135,14 +136,16 @@ struct CleanerScanPane: View {
             IconTile(symbol: "memorychip", colors: Theme.Palette.stats, size: 38)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Free up RAM").font(.headline)
-                Text(engine.ramMessage ?? "Purges inactive memory and disk caches with the system purge tool. Needs administrator access.")
+                Text(engine.ramMessage ?? "See which apps hold memory and quit the ones you don't need. The cache purge only frees cached files.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
+            Button("See what's using RAM", action: openMemory)
+                .buttonStyle(.mmPrimary(tint: Theme.Palette.memory))
             Button {
                 engine.freeRAM()
             } label: {
-                if engine.ramBusy { ProgressView().controlSize(.small) } else { Text("Free RAM") }
+                if engine.ramBusy { ProgressView().controlSize(.small) } else { Text("Clear cache") }
             }
             .disabled(engine.ramBusy)
         }
