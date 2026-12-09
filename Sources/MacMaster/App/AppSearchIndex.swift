@@ -12,7 +12,7 @@ enum AppSearchIndex {
     static let settings: [SearchEntry] = optimizer + cleaner + uninstaller + monitor + input + menuBar + utilities + setup + app
         + updatesEntries + soundEntries + captureEntries + commandBarEntries + diskMapEntries + portsEntries
         + timerEntries + notesEntries + teleprompterEntries + privacyGuardEntries + dictationEntries
-        + windowExtrasEntries + clipboardExtrasEntries + devToolsEntries
+        + windowExtrasEntries + clipboardExtrasEntries + devToolsEntries + guardEntries
 
     // MARK: Clean & Optimize
 

@@ -89,6 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MenuBarManager.shared.stop()
         KeyboardEngine.shared.stop()
         PowerScheduler.shared.stop()
+        GuardEngine.shared.stop()
     }
 
     /// Keep running in the menu bar after the window closes.
@@ -109,6 +110,7 @@ enum Services {
         MenuBarHooks.freeMemory = { await OptimizerEngine.shared.freeMemory() }
         if isSnapshotRun { return }
         FrontAppTracker.start()
+        GuardEngine.shared.start()
         CleanerScheduler.shared.start()
         StatsMenuBarController.shared.start()
         MouseEngine.shared.start()

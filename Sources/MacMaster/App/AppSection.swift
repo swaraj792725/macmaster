@@ -4,7 +4,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     // Declared in sidebar order (the Go menu shortcuts follow this order). Raw values are persisted: never rename.
     case dashboard
     case optimizer, cleaner, uninstaller, updates
-    case stats, health, battery, power, wifi, sound
+    case stats, health, `guard`, battery, power, wifi, sound
     case mouse, keyboard, windows, tiling
     case menubar, controlcenter, clock
     case commandbar, capture, tools, shelf
@@ -26,6 +26,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .power: "Power"
         case .stats: "System Stats"
         case .health: "Health Monitor"
+        case .guard: "Performance Guard"
         case .mouse: "Mouse"
         case .keyboard: "Keyboard"
         case .windows: "Window Switcher"
@@ -54,6 +55,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .power: "power"
         case .stats: "chart.xyaxis.line"
         case .health: "heart.text.square.fill"
+        case .guard: SymbolKit.firstAvailable(["shield.lefthalf.filled", "shield.fill"])
         case .mouse: "computermouse.fill"
         case .keyboard: "keyboard.fill"
         case .windows: "macwindow.on.rectangle"
@@ -83,6 +85,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .power: "Sleep, shutdown timers, energy and pmset"
         case .stats: "Live CPU, memory, disk and network"
         case .health: "Watchdog for bad patterns"
+        case .guard: "Slows heavy background apps when your Mac runs hot"
         case .mouse: "Scrolling, buttons and gestures"
         case .keyboard: "Hyper key, app shortcuts, hot corners"
         case .windows: "⌘Tab with window previews, Dock previews"
@@ -111,6 +114,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .power: Theme.Palette.red
         case .stats: Theme.Palette.stats
         case .health: Theme.Palette.health
+        case .guard: Theme.Palette.health
         case .mouse: Theme.Palette.mouse
         case .keyboard: Theme.Palette.blue
         case .windows: Theme.Palette.windows
@@ -129,7 +133,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .dashboard: .overview
         case .optimizer, .cleaner, .uninstaller, .updates: .clean
-        case .stats, .health, .battery, .power, .wifi, .sound: .monitor
+        case .stats, .health, .guard, .battery, .power, .wifi, .sound: .monitor
         case .mouse, .keyboard, .windows, .tiling: .input
         case .menubar, .controlcenter, .clock: .menubar
         case .commandbar, .capture, .tools, .shelf: .utilities
@@ -152,6 +156,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .power: PowerView()
         case .stats: StatsView()
         case .health: HealthView()
+        case .guard: GuardView()
         case .mouse: MouseView()
         case .keyboard: KeyboardView()
         case .windows: WindowPreviewView()

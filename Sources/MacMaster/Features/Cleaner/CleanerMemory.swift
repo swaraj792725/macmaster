@@ -16,6 +16,7 @@ struct MemoryGroup: Identifiable, Sendable, Equatable {
     var kind: Kind
     var memory: UInt64
     var processCount: Int
+    var pids: [pid_t] = []       // every process in the group (Performance Guard slows them together)
     var cpu: Double              // summed, 1.0 = one core
     var isFrontmost: Bool
     var startedAtLogin: Bool
@@ -109,7 +110,7 @@ enum MemoryScanner {
                     kind: app.isRegular ? .app : .backgroundApp, memory: 0, processCount: 0, cpu: 0,
                     isFrontmost: app.pid == frontPID, startedAtLogin: atLogin(app.pid),
                     isSelf: app.pid == me || (myBundle != nil && app.bundleID == myBundle))
-                g.memory += mem; g.processCount += 1; g.cpu += cpu[pid] ?? 0
+                g.memory += mem; g.processCount += 1; g.pids.append(pid); g.cpu += cpu[pid] ?? 0
                 groups[key] = g
                 continue
             }
@@ -123,7 +124,7 @@ enum MemoryScanner {
                 id: key, pid: r, name: ProcessReader.name(of: r), bundleID: nil,
                 path: paths[r] ?? ProcessReader.path(of: r), kind: .process, memory: 0, processCount: 0, cpu: 0,
                 isFrontmost: false, startedAtLogin: atLogin(r), isSelf: false)
-            g.memory += mem; g.processCount += 1; g.cpu += cpu[pid] ?? 0
+            g.memory += mem; g.processCount += 1; g.pids.append(pid); g.cpu += cpu[pid] ?? 0
             groups[key] = g
         }
 
@@ -131,6 +132,20 @@ enum MemoryScanner {
         let owned = list.reduce(UInt64(0)) { $0 + $1.memory }
         let system = reading.used > owned ? reading.used - owned : reading.wired
         return MemorySnapshot(reading: reading, groups: list, system: system)
+    }
+
+    /// Running apps outside the system, with helper apps folded into the app that contains them.
+    @MainActor
+    static func runningApps() -> [MemoryRunningApp] {
+        var apps = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated && $0.bundleURL?.pathExtension == "app" }
+            .map { MemoryRunningApp(pid: $0.processIdentifier, name: $0.localizedName ?? $0.bundleURL?.deletingPathExtension().lastPathComponent ?? "App",
+                                    bundleID: $0.bundleIdentifier, bundlePath: $0.bundleURL?.path,
+                                    isRegular: $0.activationPolicy == .regular) }
+            .filter { a in a.bundlePath.map { !OptimizerProc.isSystemPath($0) } ?? false }
+        // Helper apps inside another app's bundle (Claude Helper.app in Claude.app) count toward that app.
+        let roots = Set(apps.compactMap(\.bundlePath))
+        apps = apps.filter { a in !roots.contains { r in a.bundlePath?.hasPrefix(r + "/") == true } }
+        return apps
     }
 
     // MARK: Pieces
@@ -217,14 +232,7 @@ final class MemoryCleaner {
         guard !isScanning else { return }
         isScanning = true
         defer { isScanning = false }
-        var apps = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated && $0.bundleURL?.pathExtension == "app" }
-            .map { MemoryRunningApp(pid: $0.processIdentifier, name: $0.localizedName ?? $0.bundleURL?.deletingPathExtension().lastPathComponent ?? "App",
-                                    bundleID: $0.bundleIdentifier, bundlePath: $0.bundleURL?.path,
-                                    isRegular: $0.activationPolicy == .regular) }
-            .filter { a in a.bundlePath.map { !OptimizerProc.isSystemPath($0) } ?? false }
-        // Helper apps inside another app's bundle (Claude Helper.app in Claude.app) count toward that app.
-        let roots = Set(apps.compactMap(\.bundlePath))
-        apps = apps.filter { a in !roots.contains { r in a.bundlePath?.hasPrefix(r + "/") == true } }
+        let apps = MemoryScanner.runningApps()
         let front = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
         let snap = await Task.detached(priority: .utility) { MemoryScanner.scan(apps: apps, frontPID: front) }.value
         snapshot = snap
