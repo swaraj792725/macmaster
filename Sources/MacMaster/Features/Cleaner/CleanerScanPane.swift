@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CleanerScanPane: View {
     var openMemory: () -> Void = {}
+    var openSystemData: () -> Void = {}
     private let engine = CleanerEngine.shared
     @State private var expanded: Set<CleanerCategoryID> = []
     @State private var confirming = false
@@ -21,6 +22,7 @@ struct CleanerScanPane: View {
                         .transition(.scale(scale: 0.96).combined(with: .opacity))
                 }
             }
+            systemDataCard
             ramCard
         }
         .animation(.smooth, value: engine.phase)
@@ -127,6 +129,23 @@ struct CleanerScanPane: View {
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
             }
         }
+    }
+
+    // MARK: System Data
+
+    private var systemDataCard: some View {
+        HStack(spacing: 14) {
+            IconTile(symbol: "internaldrive", colors: Theme.Palette.cleaner, size: 38)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Clean up System Data").font(.headline)
+                Text("See what fills the System Data bucket in macOS Storage and clean the safe parts.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("See what's in System Data", action: openSystemData)
+                .buttonStyle(.mmPrimary(tint: Theme.Palette.cleaner.last ?? .teal))
+        }
+        .card()
     }
 
     // MARK: Free RAM

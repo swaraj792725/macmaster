@@ -28,8 +28,21 @@ enum CleanerGuard {
         }
         if path.hasPrefix("/Library/Caches/") || path.hasPrefix("/Library/Logs/") { return parent.hasPrefix("/Library/") }
         if path.hasPrefix("/private/var/log/") { return parent.hasPrefix("/private/var/log") }
+        if path.hasPrefix("/Library/Updates/") { return parent.hasPrefix("/Library/Updates") }
+        if let ok = userTempEntry(path) { return ok && userTempEntry(parent + "/x") == true }
         if path.hasPrefix("/Volumes/") { return path.contains("/.Trashes/") }
         return false
+    }
+}
+
+extension CleanerGuard {
+    /// `/private/var/folders/xx/hash/C/<name>` or `/T/<name>`: the per-user cache and temp trees only.
+    /// `/var` is a symlink to `/private/var`, so both spellings are accepted. Ownership is checked by the scanner.
+    static func userTempEntry(_ rawPath: String) -> Bool? {
+        let path = rawPath.hasPrefix("/var/") ? "/private" + rawPath : rawPath
+        let parts = path.split(separator: "/")
+        guard parts.count >= 7, parts[0] == "private", parts[1] == "var", parts[2] == "folders" else { return nil }
+        return parts[5] == "C" || parts[5] == "T"
     }
 }
 

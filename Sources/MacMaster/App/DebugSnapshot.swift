@@ -45,6 +45,14 @@ enum DebugSnapshot {
                     await captureTall(AnyView(Page { CleanerMemoryView() }), height: h, dark: dark,
                                       to: URL(fileURLWithPath: dir).appendingPathComponent("cleaner-memory.png"))
                 }
+                // MM_SNAPSHOT_SYSTEMDATA=1: also render Cleaner > System Data once it has scanned.
+                if ProcessInfo.processInfo.environment["MM_SNAPSHOT_SYSTEMDATA"] != nil {
+                    SystemDataModel.shared.scan()
+                    try? await Task.sleep(for: .seconds(1))
+                    while SystemDataModel.shared.phase == .scanning { try? await Task.sleep(for: .seconds(1)) }
+                    await captureTall(AnyView(Page { CleanerSystemDataView() }), height: h, dark: dark,
+                                      to: URL(fileURLWithPath: dir).appendingPathComponent("cleaner-systemdata.png"))
+                }
                 if ProcessInfo.processInfo.environment["MM_SNAPSHOT_QUIT"] != nil { NSApp.terminate(nil) }
                 return
             }
