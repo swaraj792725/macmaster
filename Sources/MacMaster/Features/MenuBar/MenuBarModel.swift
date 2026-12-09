@@ -159,6 +159,12 @@ final class MenuBarModel {
     }
 
     private func apply(_ s: MenuBarSnapshot) {
+        var s = s
+        // A poll that lands while a switch is still working would flip its tile back: keep the target shown.
+        if busy.contains("wifi") { s.wifi = snapshot.wifi }
+        if busy.contains("bluetooth") { s.bluetooth = snapshot.bluetooth }
+        if busy.contains("darkMode") { s.darkMode = snapshot.darkMode }
+        if busy.contains("lowPower") { s.lowPower = snapshot.lowPower }
         snapshot = s
         smoothScrollOn = MouseSettings.shared.enabled && MouseSettings.shared.config.smoothEnabled
         windowSwitcherOn = WindowPreviewSettings.shared.switcherEnabled
@@ -214,7 +220,9 @@ final class MenuBarModel {
         case .wifi:
             let target = !(snapshot.wifi ?? false)
             snapshot.wifi = target
-            perform("wifi", settle: true) { MenuBarSystem.setWifi(target) }
+            perform("wifi", settle: true) {
+                await Task.detached(priority: .userInitiated) { MenuBarSystem.setWifi(target) }.value
+            }
         case .bluetooth:
             if snapshot.bluetooth == nil {
                 MenuBarSystem.requestBluetoothPermission()

@@ -109,7 +109,7 @@ struct StatsBarItemView: View {
             if model.style != .graph {
                 VStack(alignment: .leading, spacing: -1) {
                     Text(model.label).font(.system(size: 7.5, weight: .bold)).opacity(0.55)
-                    Text(model.value).font(.system(size: 11.5, weight: .semibold, design: .rounded)).monospacedDigit()
+                    Text(model.value).font(.system(size: 11.5, weight: .semibold)).monospacedDigit()
                 }
                 .frame(width: 32, alignment: .leading)
             }
@@ -134,7 +134,7 @@ struct StatsBarItemView: View {
     private var sensors: some View {
         HStack(spacing: 2) {
             Image(systemName: "thermometer.medium").font(.system(size: 11, weight: .semibold)).foregroundStyle(model.color)
-            Text(model.value).font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit()
+            Text(model.value).font(.system(size: 12, weight: .semibold)).monospacedDigit()
         }
     }
 
@@ -150,7 +150,7 @@ struct StatsBarItemView: View {
                     Text(model.showTime ? (minutes.map(BatteryFormat.minutes) ?? "BAT") : "BAT")
                         .font(.system(size: 7.5, weight: .bold)).opacity(0.55)
                     Text("\(Int((r.percent * 100).rounded()))%")
-                        .font(.system(size: 11.5, weight: .semibold, design: .rounded)).monospacedDigit()
+                        .font(.system(size: 11.5, weight: .semibold)).monospacedDigit()
                 }
                 .fixedSize()
             })
@@ -162,11 +162,11 @@ struct StatsBarItemView: View {
             }
             if model.style == .text || (model.style == .both && !model.glyph.includesPercent) {
                 Text("\(Int((r.percent * 100).rounded()))%")
-                    .font(.system(size: 11.5, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .font(.system(size: 11.5, weight: .semibold)).monospacedDigit()
             }
             if model.showTime, model.style != .graph, let minutes {
                 Text(BatteryFormat.minutes(minutes))
-                    .font(.system(size: 10, weight: .medium, design: .rounded)).monospacedDigit().opacity(0.7)
+                    .font(.system(size: 10, weight: .medium)).monospacedDigit().opacity(0.7)
             }
         })
     }

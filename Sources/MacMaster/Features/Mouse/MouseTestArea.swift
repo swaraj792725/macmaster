@@ -31,7 +31,7 @@ struct MouseTestArea: View {
             VStack(spacing: 6) {
                 ForEach(0..<60, id: \.self) { i in
                     HStack {
-                        Text("Row \(i + 1)").font(.system(.callout, design: .rounded).weight(.medium))
+                        Text("Row \(i + 1)").font(.system(.callout).weight(.medium))
                         Spacer()
                         Circle().fill(Theme.gradient(Theme.Palette.mouse)).frame(width: 8, height: 8)
                             .opacity(0.4 + 0.6 * Double(i % 5) / 4)

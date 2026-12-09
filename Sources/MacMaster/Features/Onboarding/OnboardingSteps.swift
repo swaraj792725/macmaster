@@ -9,7 +9,7 @@ private struct OnboardingTitle: View {
     let subtitle: String
     var body: some View {
         VStack(spacing: 6) {
-            Text(title).font(.system(size: 26, weight: .bold, design: .rounded))
+            Text(title).font(.system(size: 20, weight: .semibold))
             Text(subtitle)
                 .font(.callout).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -39,7 +39,7 @@ struct OnboardingWelcomeStep: View {
                 .opacity(appeared ? 1 : 0)
             VStack(spacing: 8) {
                 Text("Welcome to MacMaster")
-                    .font(.system(size: 32, weight: .bold, design: .rounded))
+                    .font(.system(size: 24, weight: .semibold))
                 Text("Clean, monitor and supercharge your Mac. One native app instead of a dozen utilities.")
                     .font(.title3).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -199,7 +199,7 @@ struct OnboardingDoneStep: View {
             ZStack {
                 Circle().fill(Color(hex: 0x30D158).opacity(0.16)).frame(width: 112, height: 112)
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 64))
+                    .font(.system(size: 28))
                     .foregroundStyle(.white, Color(hex: 0x30D158))
                     .scaleEffect(appeared ? 1 : 0.4)
                     .opacity(appeared ? 1 : 0)

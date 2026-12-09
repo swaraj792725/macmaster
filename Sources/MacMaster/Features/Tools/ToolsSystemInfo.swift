@@ -76,7 +76,7 @@ struct ToolsSystemInfoView: View {
             IconTile(symbol: "laptopcomputer", colors: ToolsTool.systemInfo.colors, size: 70)
             VStack(alignment: .leading, spacing: 4) {
                 Text(profile?.modelName.isEmpty == false ? profile!.modelName : info.modelIdentifier)
-                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .font(.system(size: 20, weight: .semibold))
                 Text(info.chip).font(.title3).foregroundStyle(.secondary)
                 Text("\(info.hostName) · \(info.osVersion)").font(.callout).foregroundStyle(.secondary)
             }
@@ -84,7 +84,7 @@ struct ToolsSystemInfoView: View {
             VStack(alignment: .trailing, spacing: 2) {
                 Text("Uptime").font(.caption).foregroundStyle(.secondary)
                 TimelineView(.periodic(from: .now, by: 30)) { _ in
-                    Text(Fmt.duration(SystemInfo.uptime)).font(.system(size: 22, weight: .semibold, design: .rounded))
+                    Text(Fmt.duration(SystemInfo.uptime)).font(.system(size: 18, weight: .semibold))
                 }
             }
         }

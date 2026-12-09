@@ -77,7 +77,7 @@ struct StatsCoreGrid: View {
                             .animation(.smooth(duration: 0.4), value: v)
                     }
                     .frame(width: 12, height: barHeight)
-                    Text(label.replacingOccurrences(of: "Core ", with: "")).font(.system(size: 9, weight: .medium, design: .rounded))
+                    Text(label.replacingOccurrences(of: "Core ", with: "")).font(.system(size: 9, weight: .medium))
                         .foregroundStyle(.secondary)
                 }
                 .help("\(label): \(StatsFmt.percent(v))")
@@ -168,7 +168,7 @@ struct StatsDiskDetail: View {
             Image(systemName: symbol).foregroundStyle(c)
             VStack(alignment: .leading, spacing: 0) {
                 Text(t).font(.caption).foregroundStyle(.secondary)
-                Text(Fmt.rate(v)).font(.system(.body, design: .rounded, weight: .semibold)).monospacedDigit()
+                Text(Fmt.rate(v)).font(.system(.body, weight: .semibold)).monospacedDigit()
                     .contentTransition(.numericText())
             }
         }

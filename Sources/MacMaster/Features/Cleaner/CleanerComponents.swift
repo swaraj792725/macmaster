@@ -39,7 +39,7 @@ struct CleanerOrb: View {
                         .rotationEffect(.degrees(scanning ? t * 220 : t * 40))
                     VStack(spacing: 2) {
                         Text(title)
-                            .font(.system(size: size * 0.17, weight: .bold, design: .rounded))
+                            .font(.system(size: size * 0.17, weight: .bold))
                             .foregroundStyle(.white)
                             .contentTransition(.numericText())
                         if let subtitle {
@@ -83,7 +83,7 @@ struct CleanerCountUp: View, Animatable {
     }
     var body: some View {
         Text(Fmt.bytes(Int64(max(0, value))))
-            .font(.system(size: size, weight: .bold, design: .rounded))
+            .font(.system(size: size, weight: .bold))
             .monospacedDigit()
     }
 }

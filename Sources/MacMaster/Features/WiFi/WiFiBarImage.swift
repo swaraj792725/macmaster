@@ -260,7 +260,7 @@ struct WiFiBarItemView: View {
             WiFiArcsView(bars: state.bars, ink: ink, slashed: slashed, height: 13)
             if state.connected, !state.band.isEmpty {
                 Text(state.band)
-                    .font(.system(size: 8.5, weight: .heavy, design: .rounded))
+                    .font(.system(size: 8.5, weight: .heavy))
                     .foregroundStyle(ink)
                     .padding(.horizontal, 3.5).padding(.vertical, 1)
                     .overlay(RoundedRectangle(cornerRadius: 3.5, style: .continuous).strokeBorder(ink, lineWidth: 1))
@@ -321,7 +321,7 @@ struct WiFiBarItemView: View {
             Text("↑ \(state.connected ? state.up : "—")")
             Text("↓ \(state.connected ? state.down : "—")")
         }
-        .font(.system(size: 9, weight: .semibold, design: .rounded).monospacedDigit())
+        .font(.system(size: 9, weight: .semibold).monospacedDigit())
         .foregroundStyle(ink)
     }
 }

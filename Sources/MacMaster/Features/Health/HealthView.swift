@@ -62,7 +62,7 @@ private struct HealthScoreRing: View {
                 .shadow(color: colors[1].opacity(0.45), radius: 8)
             VStack(spacing: 0) {
                 Text("\(score)")
-                    .font(.system(size: 46, weight: .bold, design: .rounded))
+                    .font(.system(size: 28, weight: .semibold))
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(score)))
                 Text("of 100").font(.caption).foregroundStyle(.secondary)
@@ -84,7 +84,7 @@ private struct HealthHeroCard: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 Text(HealthScoring.label(monitor.score))
-                    .font(.system(size: 32, weight: .bold, design: .rounded))
+                    .font(.system(size: 24, weight: .semibold))
                     .foregroundStyle(Theme.gradient(colors))
                 Text(monitor.summary)
                     .font(.callout).foregroundStyle(.secondary)

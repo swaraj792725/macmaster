@@ -262,7 +262,7 @@ private struct ToolsClipboardQuickRow: View {
             if item.pinned { Image(systemName: "pin.fill").font(.caption).foregroundStyle(.orange) }
             ToolsClipboardMeta(item: item)
             Text(index < 9 ? "⌘\(index + 1)" : "")
-                .font(.system(size: 10, weight: .medium, design: .rounded)).foregroundStyle(.tertiary).frame(width: 22)
+                .font(.system(size: 10, weight: .medium)).foregroundStyle(.tertiary).frame(width: 22)
         }
         .padding(.horizontal, 8).padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.accentColor.opacity(selected ? 0.22 : 0)))

@@ -20,7 +20,7 @@ final class WiFiMenuBar: NSObject, NSPopoverDelegate {
     /// Creates, updates or removes the status item to match settings. Idempotent; call on launch and after any setting change.
     func update() {
         let model = WiFiModel.shared
-        if WiFiSettings.enabled {
+        if WiFiSettings.enabled, !AppleMenuExtras.suppresses(.wifi) {
             if item == nil {
                 let it = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
                 it.autosaveName = "MacMaster.wifi"

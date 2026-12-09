@@ -40,7 +40,7 @@ struct StatsPopoverView: View {
             }
             Spacer()
             Text(bigValue)
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(size: 24, weight: .semibold))
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -119,7 +119,7 @@ struct StatsPopoverView: View {
             Image(systemName: s).foregroundStyle(c).font(.system(size: 14, weight: .bold))
             VStack(alignment: .leading, spacing: 0) {
                 Text(t).font(.caption).foregroundStyle(.secondary)
-                Text(Fmt.rate(v)).font(.system(.body, design: .rounded, weight: .semibold)).monospacedDigit()
+                Text(Fmt.rate(v)).font(.system(.body, weight: .semibold)).monospacedDigit()
                     .contentTransition(.numericText())
             }
         }

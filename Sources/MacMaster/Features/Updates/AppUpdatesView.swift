@@ -218,7 +218,7 @@ struct AppUpdatesView: View {
                 Circle().fill(LinearGradient(colors: Theme.Palette.green, startPoint: .top, endPoint: .bottom))
                     .frame(width: 72, height: 72)
                     .shadow(color: Theme.Palette.green[1].opacity(0.35), radius: 12, y: 5)
-                Image(systemName: "checkmark").font(.system(size: 32, weight: .bold)).foregroundStyle(.white)
+                Image(systemName: "checkmark").font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
             }
             Text("Everything is up to date").font(.title3.weight(.semibold))
             Text("Your apps are on their latest versions. MacMaster checks again every day.")

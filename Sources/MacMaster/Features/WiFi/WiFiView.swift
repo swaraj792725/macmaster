@@ -44,6 +44,7 @@ struct WiFiSettingsCard: View {
                 SettingsRow(title: "Show Wi-Fi in menu bar", symbol: "wifi", colors: Theme.Palette.blue) {
                     Toggle("", isOn: $enabled).toggleStyle(.mmSwitch).labelsHidden()
                 }
+                if enabled { DuplicateIconNote(item: .wifi) { WiFiMenuBar.shared.update() } }
                 SettingsRow(title: "Update interval", subtitle: "How often the icon refreshes", symbol: "timer", colors: Theme.Palette.orange) {
                     Picker("", selection: $interval) {
                         ForEach(WiFiSettings.intervals, id: \.self) { Text("\(Int($0)) s").tag($0) }
@@ -56,13 +57,6 @@ struct WiFiSettingsCard: View {
                 }
             }
             iconStyles
-            GroupedSection("Replace Apple's Wi-Fi icon", symbol: "arrow.triangle.swap",
-                           footer: "macOS doesn't let apps hide its icons. Open Control Center settings, find Wi-Fi and choose \"Don't Show in Menu Bar\".") {
-                SettingsRow(title: "Hide Apple's Wi-Fi icon", subtitle: "Set Wi-Fi to \"Don't Show in Menu Bar\"",
-                            symbol: "menubar.dock.rectangle", colors: Theme.Palette.gray) {
-                    Button("Open Control Center Settings") { WiFiModel.openControlCenterSettings() }.buttonStyle(.mmSecondary)
-                }
-            }
         }
         .onChange(of: enabled) { _, _ in WiFiMenuBar.shared.update() }
         .onChange(of: styleRaw) { _, _ in WiFiMenuBar.shared.update() }

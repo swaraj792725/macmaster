@@ -118,6 +118,7 @@ enum Services {
         UninstallerDeletionWatcher.shared.start()
         DropShelf.shared.start()
         WiFiMenuBar.shared.update()
+        AppleMenuExtras.startWatching { WiFiMenuBar.shared.update() }
         AppleItemRedirect.shared.update()
         ClockMenuBar.shared.update()
         DropShelfMenuBar.shared.update()

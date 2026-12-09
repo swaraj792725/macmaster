@@ -77,7 +77,7 @@ struct ToolsDictationView: View {
         HStack(spacing: 16) {
             IconTile(symbol: ToolsTool.dictation.symbol, colors: ToolsTool.dictation.colors, size: 52)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Dictation").font(.title2.weight(.semibold))
+                Text("Dictation").font(.title3.weight(.semibold))
                 StatusPill(text: statusText, color: statusColor)
             }
             Spacer(minLength: 12)

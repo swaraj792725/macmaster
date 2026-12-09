@@ -138,7 +138,7 @@ private struct HealthTrendRow: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.caption).foregroundStyle(.secondary)
-                Text(value).font(.system(size: 20, weight: .semibold, design: .rounded)).monospacedDigit()
+                Text(value).font(.system(size: 20, weight: .semibold)).monospacedDigit()
                 if let caption { Text(caption).font(.caption2).foregroundStyle(.secondary) }
             }
             .frame(width: 110, alignment: .leading)

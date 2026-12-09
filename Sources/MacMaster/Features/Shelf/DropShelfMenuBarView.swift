@@ -41,7 +41,7 @@ struct DropShelfPopoverView: View {
             Text("Drop Shelf").font(.headline)
             if !model.items.isEmpty {
                 Text("\(model.items.count)")
-                    .font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit()
+                    .font(.system(size: 11, weight: .bold)).monospacedDigit()
                     .foregroundStyle(.white)
                     .padding(.horizontal, 7).padding(.vertical, 2)
                     .background(Capsule().fill(Color.accentColor))
@@ -60,7 +60,7 @@ struct DropShelfPopoverView: View {
     private var empty: some View {
         VStack(spacing: 8) {
             Image(systemName: targeted ? "tray.and.arrow.down.fill" : "arrow.down.doc")
-                .font(.system(size: 30)).symbolRenderingMode(.hierarchical)
+                .font(.system(size: 24)).symbolRenderingMode(.hierarchical)
                 .foregroundStyle(targeted ? Color.accentColor : Color.secondary.opacity(0.6))
             Text(targeted ? "Release to add" : "Drop files here").font(.callout.weight(.medium))
             Text("Files, images, text or links. Drop them here or on the menu bar icon, or use Paste.")

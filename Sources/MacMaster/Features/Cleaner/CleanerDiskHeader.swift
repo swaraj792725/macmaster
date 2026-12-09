@@ -14,7 +14,7 @@ struct CleanerDiskHeader: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(Fmt.bytes(disk.available))
-                        .font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
+                        .font(.system(size: 24, weight: .semibold)).monospacedDigit()
                     Text("available of \(Fmt.bytes(disk.total))").foregroundStyle(.secondary)
                     Spacer()
                     if storage.isLoading { ProgressView().controlSize(.small) }

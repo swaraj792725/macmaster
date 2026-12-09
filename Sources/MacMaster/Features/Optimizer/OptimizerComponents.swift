@@ -43,7 +43,7 @@ struct OptimizerScoreRing: View {
                         .symbolEffect(.pulse)
                 } else {
                     Text(hasScore ? "\(score)" : "–")
-                        .font(.system(size: size * 0.34, weight: .bold, design: .rounded))
+                        .font(.system(size: size * 0.34, weight: .bold))
                         .monospacedDigit()
                         .contentTransition(.numericText(value: Double(score)))
                         .animation(.smooth(duration: 0.9), value: score)
@@ -138,7 +138,7 @@ struct OptimizerLiveGraphs: View {
                 Text(title).font(.subheadline).foregroundStyle(.secondary)
                 Spacer()
                 Text(value)
-                    .font(.system(size: 20, weight: .semibold, design: .rounded))
+                    .font(.system(size: 20, weight: .semibold))
                     .monospacedDigit()
                     .contentTransition(.numericText())
             }
@@ -169,9 +169,9 @@ struct OptimizerCompareTile: View {
                 Spacer(minLength: 0)
             }
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(before).font(.system(size: 15, weight: .medium, design: .rounded)).foregroundStyle(.secondary).monospacedDigit()
+                Text(before).font(.system(size: 15, weight: .medium)).foregroundStyle(.secondary).monospacedDigit()
                 Image(systemName: "arrow.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
-                Text(after).font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
+                Text(after).font(.system(size: 18, weight: .semibold)).monospacedDigit()
             }
             if let delta {
                 OptimizerBadge(text: delta, symbol: improved ? "arrow.down.right" : nil,

@@ -7,22 +7,24 @@ struct DashboardView: View {
     private let info = SystemInfo.current
 
     var body: some View {
-        Page(spacing: 20) {
-            PageHeader(title: greeting, subtitle: "Here's how your Mac is doing right now",
-                       symbol: "square.grid.2x2.fill", colors: Theme.Palette.dashboard) {
-                StatusPill(text: "Up \(Fmt.duration(SystemInfo.uptime))", color: .blue)
+        Page(spacing: 14) {
+            PageHeader(title: info.hostName,
+                       subtitle: "\(info.chip) · \(Fmt.memory(info.memory)) · \(info.osVersion)",
+                       symbol: MacIdentity.symbol(modelIdentifier: info.modelIdentifier, hasBattery: battery.reading.isPresent),
+                       colors: Theme.Palette.dashboard) {
+                Text("Up \(Fmt.duration(SystemInfo.uptime))").font(.caption).foregroundStyle(.secondary)
             }
 
-            heroCard
+            statusCard
             storageCard
 
-            VStack(alignment: .leading, spacing: 10) {
-                SectionTitle(text: "Quick Actions", symbol: "bolt.fill")
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 250), spacing: Theme.spacing)], spacing: Theme.spacing) {
-                    action("Optimize Mac", "Speed up memory, CPU & startup", "gauge.with.dots.needle.67percent", Theme.Palette.yellow) { open(.optimizer) }
-                    action("Smart Clean", "Scan caches, logs & dev junk", "sparkles", Theme.Palette.cleaner) { open(.cleaner) }
-                    action("Leftover Hunter", "Find files of deleted apps", "magnifyingglass", Theme.Palette.uninstaller) { open(.uninstaller) }
-                    action("Health Checkup", "Run a full system checkup", "stethoscope", Theme.Palette.health) { open(.health) }
+            VStack(alignment: .leading, spacing: 8) {
+                SectionTitle(text: "Quick Actions")
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 10)], spacing: 10) {
+                    action("Optimize Mac", "Speed up memory, CPU and startup", "gauge.with.dots.needle.67percent", Theme.Palette.neutral) { open(.optimizer) }
+                    action("Smart Clean", "Scan caches, logs and dev junk", "sparkles", Theme.Palette.neutral) { open(.cleaner) }
+                    action("Leftover Hunter", "Find files of deleted apps", "magnifyingglass", Theme.Palette.neutral) { open(.uninstaller) }
+                    action("Health Checkup", "Run a full system checkup", "stethoscope", Theme.Palette.neutral) { open(.health) }
                     KeepAwakeAction()
                 }
             }
@@ -31,74 +33,43 @@ struct DashboardView: View {
         }
     }
 
-    private var greeting: String {
-        switch Calendar.current.component(.hour, from: Date()) {
-        case 5..<12: "Good morning"
-        case 12..<17: "Good afternoon"
-        default: "Good evening"
-        }
-    }
+    // MARK: Status
 
-    // MARK: Hero
-
-    private var healthColors: [Color] {
-        health.score >= 80 ? Theme.Palette.green : health.score >= 60 ? Theme.Palette.orange : Theme.Palette.red
-    }
-
-    private var heroCard: some View {
-        let hasBattery = battery.reading.isPresent
-        let laptop = MacIdentity.isLaptop(modelIdentifier: info.modelIdentifier, hasBattery: hasBattery)
-        return HStack(alignment: .center, spacing: 24) {
-            MacIllustration(isLaptop: laptop, width: 150)
-                .padding(.leading, 4)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text(info.hostName)
-                    .font(.system(size: 24, weight: .bold))
-                    .lineLimit(1)
-                Text(info.chip)
-                    .font(.system(size: 14, weight: .medium)).foregroundStyle(.secondary)
-                Text("\(Fmt.memory(info.memory)) memory · \(info.logicalCores) cores · \(info.osVersion)")
-                    .font(.callout).foregroundStyle(.secondary)
-                    .lineLimit(2)
-                HStack(spacing: 8) {
-                    StatusPill(text: health.issues.isEmpty ? "No issues" : "\(health.issues.count) issue\(health.issues.count == 1 ? "" : "s")",
-                               color: health.issues.isEmpty ? .green : .orange)
-                    Text(health.summary).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-                .padding(.top, 4)
-            }
-            Spacer(minLength: 12)
-
-            HStack(spacing: 18) {
-                ringBlock(title: "Health", caption: HealthScoring.label(health.score)) {
-                    RingGauge(fraction: Double(health.score) / 100, lineWidth: 9, colors: healthColors,
-                              valueText: "\(health.score)")
-                } action: { open(.health) }
-
-                if hasBattery {
-                    let r = battery.reading
-                    ringBlock(title: "Battery", caption: BatteryFormat.shortStatus(r)) {
-                        RingGauge(fraction: r.percent, lineWidth: 9,
-                                  colors: r.percent <= 0.2 && !r.isPluggedIn ? Theme.Palette.red : Theme.Palette.green,
-                                  valueText: Fmt.percent(r.percent))
-                    } action: { open(.battery) }
-                }
+    /// One row of plain numbers: health, CPU, memory, battery. Color appears only when a value needs attention.
+    private var statusCard: some View {
+        let r = battery.reading
+        return HStack(alignment: .top, spacing: 0) {
+            statusCell("Health", "\(health.score)", HealthScoring.label(health.score),
+                       fraction: Double(health.score) / 100,
+                       color: health.score >= 80 ? Theme.accent : health.score >= 60 ? Theme.warn : Theme.bad) { open(.health) }
+            Divider().padding(.vertical, 2)
+            statusCell("CPU", Fmt.percent(monitor.cpu.total), "\(info.logicalCores) cores",
+                       fraction: monitor.cpu.total, color: Theme.gaugeColor(monitor.cpu.total)) { open(.stats) }
+            Divider().padding(.vertical, 2)
+            statusCell("Memory", Fmt.percent(monitor.memory.usedFraction), "of \(Fmt.memory(info.memory))",
+                       fraction: monitor.memory.usedFraction, color: Theme.gaugeColor(monitor.memory.usedFraction)) { open(.cleaner) }
+            if r.isPresent {
+                Divider().padding(.vertical, 2)
+                statusCell("Battery", Fmt.percent(r.percent), BatteryFormat.shortStatus(r),
+                           fraction: r.percent,
+                           color: r.percent <= 0.2 && !r.isPluggedIn ? Theme.bad : Theme.accent) { open(.battery) }
             }
         }
-        .card(padding: 22, kind: .glass, radius: Theme.Radius.hero)
+        .card(padding: 4)
     }
 
-    private func ringBlock<G: View>(title: String, caption: String,
-                                    @ViewBuilder gauge: () -> G,
-                                    action: @escaping () -> Void) -> some View {
+    private func statusCell(_ title: String, _ value: String, _ caption: String, fraction: Double, color: Color,
+                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 6) {
-                gauge().frame(width: 88, height: 88)
-                Text(title).font(.system(size: 13, weight: .semibold))
-                Text(caption).font(.caption2).foregroundStyle(.secondary)
-                    .lineLimit(1).frame(maxWidth: 96)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(.caption).foregroundStyle(.secondary)
+                Text(value).font(.system(size: 20, weight: .semibold)).monospacedDigit()
+                    .contentTransition(.numericText())
+                CapsuleBar(fraction: fraction, color: color, height: 4)
+                Text(caption).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.mmCard)
@@ -113,26 +84,18 @@ struct DashboardView: View {
         let usedFrac = total > 0 ? used / total : 0
         let usedColor = usedFrac > 0.92 ? Theme.Palette.red[1] : usedFrac > 0.8 ? Theme.Palette.orange[1] : Theme.Palette.cpu
         let seg = StorageSegment("Used", bytes: used, color: usedColor)
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                HStack(spacing: 10) {
-                    IconTile(symbol: "internaldrive.fill", colors: Theme.Palette.gray, size: 30)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Macintosh HD").font(.system(size: 15, weight: .semibold))
-                        Text("\(Fmt.bytes(Int64(used))) of \(Fmt.bytes(monitor.disk.total)) used")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                }
+                Text("Storage").font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Text(Fmt.bytes(Int64(free)) + " available")
-                    .font(.system(size: 15, weight: .semibold, design: .rounded)).monospacedDigit()
-                    .foregroundStyle(Theme.levelColor(usedFrac))
+                Text("\(Fmt.bytes(Int64(free))) free of \(Fmt.bytes(monitor.disk.total))")
+                    .font(.callout).monospacedDigit()
+                    .foregroundStyle(usedFrac > 0.8 ? usedColor : Color.primary)
                 Button("Clean…") { open(.cleaner) }.buttonStyle(.mmSecondary)
             }
-            SegmentedBar(segments: [seg], total: total, height: 14)
-            SegmentLegend(segments: [seg], freeBytes: free)
+            SegmentedBar(segments: [seg], total: total, height: 6)
         }
-        .card(padding: 18)
+        .card(padding: 14)
     }
 
     // MARK: Actions
@@ -151,20 +114,20 @@ struct DashboardActionLabel: View {
     let title: String, subtitle: String, symbol: String, colors: [Color]
     var trailing: AnyView? = nil
     var body: some View {
-        HStack(spacing: 12) {
-            IconTile(symbol: symbol, colors: colors, size: 38)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 14, weight: .semibold))
+        HStack(spacing: 10) {
+            IconTile(symbol: symbol, colors: colors, size: 26)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.system(size: 13, weight: .medium))
                 Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
             if let trailing { trailing } else {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(.tertiary)
+                    .font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
             }
         }
         .contentShape(Rectangle())
-        .card()
+        .card(padding: 10)
     }
 }
 
@@ -174,7 +137,7 @@ private struct KeepAwakeAction: View {
         Button { awake.toggle() } label: {
             DashboardActionLabel(title: "Keep Awake", subtitle: awake.isActive ? "Mac won't sleep" : "Prevent sleep",
                                  symbol: awake.isActive ? "cup.and.heat.waves.fill" : "cup.and.saucer.fill",
-                                 colors: Theme.Palette.orange,
+                                 colors: Theme.Palette.neutral,
                                  trailing: AnyView(StatusPill(text: awake.isActive ? "On" : "Off", color: awake.isActive ? .green : .gray)))
         }
         .buttonStyle(.mmCard)
@@ -188,11 +151,11 @@ private struct DashboardLauncher: View {
     var body: some View {
         // Cheap re-read of prefs every few seconds; nothing here polls the system.
         TimelineView(.periodic(from: .now, by: 3)) { _ in
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 14) {
                 ForEach(AppGroup.allCases.filter { $0 != .overview }) { group in
-                    VStack(alignment: .leading, spacing: 10) {
-                        SectionTitle(text: group.title, symbol: group.symbol)
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: Theme.spacing)], spacing: Theme.spacing) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionTitle(text: group.title)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 10)], spacing: 10) {
                             ForEach(group.sections) { s in
                                 LauncherTile(section: s, status: LauncherStatus.text(for: s))
                             }
@@ -212,10 +175,10 @@ private struct LauncherTile: View {
         Button {
             NotificationCenter.default.post(name: .openSection, object: section.rawValue)
         } label: {
-            HStack(spacing: 12) {
-                IconTile(symbol: section.symbol, colors: section.colors, size: 34)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(section.title).font(.system(size: 14, weight: .semibold))
+            HStack(spacing: 10) {
+                IconTile(symbol: section.symbol, colors: section.colors, size: 26)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(section.title).font(.system(size: 13, weight: .medium))
                     HStack(spacing: 5) {
                         if let dot = status.dot {
                             Circle().fill(dot).frame(width: 6, height: 6)
@@ -226,7 +189,7 @@ private struct LauncherTile: View {
                 Spacer(minLength: 0)
             }
             .contentShape(Rectangle())
-            .card(padding: 12)
+            .card(padding: 10)
         }
         .buttonStyle(.mmCard)
         .help(section.blurb)
@@ -242,7 +205,7 @@ private struct LauncherStatus {
     }
     private static func onOff(_ key: String, on: String = "On", off: String = "Off") -> LauncherStatus? {
         guard let v = flag(key) else { return nil }
-        return LauncherStatus(text: v ? on : off, dot: v ? .green : nil)
+        return LauncherStatus(text: v ? on : off, dot: v ? Theme.good : nil)
     }
 
     /// Live status when it is readily available, otherwise the feature's own blurb.

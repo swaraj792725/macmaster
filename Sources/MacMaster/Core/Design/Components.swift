@@ -61,14 +61,14 @@ struct PageHeader<Accessory: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 14) {
-            IconTile(symbol: symbol, colors: colors, size: 48)
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .center, spacing: 10) {
+            IconTile(symbol: symbol, colors: colors, size: 30)
+            VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.system(size: 28, weight: .bold))
+                    .font(.system(size: 17, weight: .semibold))
                     .lineLimit(1)
                 Text(subtitle)
-                    .font(.callout)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
@@ -139,9 +139,9 @@ struct SectionTitle: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.secondary)
             }
-            Text(text).font(.system(size: 15, weight: .semibold))
+            Text(text).font(.system(size: 13, weight: .semibold))
         }
-        .padding(.top, 4)
+        .padding(.top, 2)
     }
 }
 
@@ -157,12 +157,13 @@ struct StatTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                IconTile(symbol: symbol, colors: colors, size: 24)
-                Text(title).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                Image(systemName: SymbolKit.resolve(symbol))
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                Text(title).font(.subheadline).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
             }
             Text(value)
-                .font(.system(size: 24, weight: .semibold, design: .rounded))
+                .font(.system(size: 18, weight: .semibold))
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .lineLimit(1).minimumScaleFactor(0.7)
@@ -208,22 +209,19 @@ struct RingGauge: View {
 
     var body: some View {
         let clamped = min(max(fraction, 0), 1)
-        let base = Theme.levelColor(clamped)
-        let stroke: [Color] = (colors?.isEmpty == false) ? (colors ?? []) : [base.lighter(0.15), base]
+        // Only a status hue is honored; decorative colors fall back to the accent (orange/red when high).
+        let custom = colors?.last.flatMap { Theme.isStatus($0) ? $0 : nil }
+        let base = custom ?? Theme.gaugeColor(clamped)
         ZStack {
             Circle().stroke(Color.primary.opacity(0.08), lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: max(0.0005, clamped))
-                .stroke(AngularGradient(colors: stroke,
-                                        center: .center,
-                                        startAngle: .degrees(0),
-                                        endAngle: .degrees(max(40, 360 * clamped))),
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(base, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.smooth, value: clamped)
             VStack(spacing: 0) {
                 Text(valueText ?? Fmt.percent(clamped))
-                    .font(.system(size: max(12, lineWidth * 1.7), weight: .bold, design: .rounded))
+                    .font(.system(size: max(11, lineWidth * 1.5), weight: .semibold))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .minimumScaleFactor(0.6).lineLimit(1)
@@ -244,12 +242,12 @@ struct CapsuleBar: View {
     var height: CGFloat = 8
     var body: some View {
         let f = min(max(fraction, 0), 1)
-        let c = color ?? Theme.levelColor(f)
+        let c = color ?? Theme.gaugeColor(f)
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.primary.opacity(0.08))
                 Capsule()
-                    .fill(LinearGradient(colors: [c.lighter(0.12), c], startPoint: .top, endPoint: .bottom))
+                    .fill(c)
                     .frame(width: max(height, geo.size.width * f))
                     .animation(.smooth, value: f)
             }
@@ -268,12 +266,12 @@ struct Sparkline: View {
     var body: some View {
         Chart(Array(values.enumerated()), id: \.offset) { item in
             AreaMark(x: .value("t", item.offset), yStart: .value("floor", minValue), yEnd: .value("v", item.element))
-                .foregroundStyle(LinearGradient(colors: [color.opacity(0.32), color.opacity(0.0)],
+                .foregroundStyle(LinearGradient(colors: [color.opacity(0.18), color.opacity(0.0)],
                                                 startPoint: .top, endPoint: .bottom))
                 .interpolationMethod(.monotone)
             LineMark(x: .value("t", item.offset), y: .value("v", item.element))
                 .foregroundStyle(color)
-                .lineStyle(StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round))
+                .lineStyle(StrokeStyle(lineWidth: 1.25, lineCap: .round, lineJoin: .round))
                 .interpolationMethod(.monotone)
         }
         .chartXAxis(.hidden)
@@ -296,7 +294,7 @@ struct PermissionBanner: View {
         Group {
             if !granted {
                 HStack(spacing: 12) {
-                    IconTile(symbol: "lock.shield.fill", colors: Theme.Palette.orange, size: 36)
+                    IconTile(symbol: "lock.shield.fill", colors: Theme.Palette.orange, size: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(permission.title) needed").font(.headline)
                         Text(reason).font(.callout).foregroundStyle(.secondary)
@@ -309,10 +307,10 @@ struct PermissionBanner: View {
                 }
                 .padding(Theme.spacing)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(hex: 0xFF9F0A).opacity(0.10),
+                .background(Theme.warn.opacity(0.08),
                             in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .strokeBorder(Color(hex: 0xFF9F0A).opacity(0.28), lineWidth: 0.5))
+                    .strokeBorder(Theme.warn.opacity(0.25), lineWidth: 0.5))
             }
         }
         .onAppear { granted = Permissions.isGranted(permission) }
@@ -329,11 +327,11 @@ struct StatusPill: View {
     var body: some View {
         HStack(spacing: 6) {
             Circle().fill(color).frame(width: 6, height: 6)
-            Text(text).font(.caption.weight(.medium))
+            Text(text).font(.caption.weight(.medium)).foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 10).padding(.vertical, 4)
-        .background(color.opacity(0.14), in: Capsule())
-        .overlay(Capsule().strokeBorder(color.opacity(0.18), lineWidth: 0.5))
+        .padding(.horizontal, 8).padding(.vertical, 3)
+        .background(Color.primary.opacity(0.05), in: Capsule())
+        .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.5))
     }
 }
 
@@ -345,18 +343,18 @@ struct EmptyStateView: View {
     var body: some View {
         VStack(spacing: 10) {
             Image(systemName: SymbolKit.resolve(symbol))
-                .font(.system(size: 38, weight: .regular))
+                .font(.system(size: 20, weight: .regular))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(.tertiary)
                 .padding(.bottom, 2)
-            Text(title).font(.title3.weight(.semibold))
+            Text(title).font(.headline)
             if !message.isEmpty {
                 Text(message).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     .frame(maxWidth: 380)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(40)
+        .padding(28)
     }
 }
 

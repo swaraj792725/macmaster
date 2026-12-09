@@ -125,7 +125,7 @@ struct ToolsEmptyHint: View {
     let text: String
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 34)).foregroundStyle(.tertiary)
+            Image(systemName: symbol).font(.system(size: 24)).foregroundStyle(.tertiary)
             Text(text).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(36)

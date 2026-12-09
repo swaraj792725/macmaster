@@ -54,6 +54,8 @@ final class WiFiModel {
     @ObservationIgnored private var needsFullRead = true
     @ObservationIgnored private var lastFullRead = Date.distantPast
     @ObservationIgnored private var paused = false
+    /// True while a power change is in progress (the switch is shown in its target position).
+    private(set) var switchingPower = false
     @ObservationIgnored private var monitoring = false
     @ObservationIgnored private var listener: WiFiEventListener?
     @ObservationIgnored private var pathMonitor: NWPathMonitor?
@@ -200,6 +202,8 @@ final class WiFiModel {
 
     private func apply(_ l: WiFiLink) {
         reading = false
+        // A read that started before the switch finished would show the old power state: drop it.
+        guard !switchingPower else { return }
         if l != link { link = l }
         let key = "\(l.powerOn)|\(l.isConnected)|\(l.ssid ?? "")|\(l.bssid ?? "")|\(l.interfaceName ?? "")"
         if key != networkKey {
@@ -319,12 +323,22 @@ final class WiFiModel {
     }
 
     func setPower(_ on: Bool) {
+        guard !switchingPower else { return }
         actionError = nil
+        switchingPower = true
+        // Show the new state right away so the switch does not snap back while macOS works.
+        link.powerOn = on
+        onUpdate?()
         Task {
             let err = await Task.detached(priority: .userInitiated) { WiFiTools.setPower(on) }.value
             actionError = err
-            if !on { networks = []; scanState = .idle; gatewayPing = nil; internetPing = nil; publicIP = .idle }
-            tick()
+            if !on, err == nil { networks = []; scanState = .idle; gatewayPing = nil; internetPing = nil; publicIP = .idle }
+            switchingPower = false
+            // Always finish with a real read, even if a background read was in flight when the switch flipped.
+            let l = await Task.detached(priority: .userInitiated) { WiFiReader.readLink() }.value
+            reading = false
+            needsFullRead = true
+            apply(l)
         }
     }
 

@@ -102,7 +102,7 @@ private struct UninstallerDeletionView: View {
             switch model.stage {
             case .done(let text):
                 VStack(spacing: 10) {
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 38)).foregroundStyle(.green)
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 26)).foregroundStyle(.green)
                     Text(text).multilineTextAlignment(.center).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity).padding(24)

@@ -18,7 +18,7 @@ struct CleanerConfirmSheet: View {
             HStack(spacing: 12) {
                 IconTile(symbol: "sparkles", colors: Theme.Palette.cleaner, size: 40)
                 VStack(alignment: .leading) {
-                    Text("Ready to clean").font(.title2.weight(.bold))
+                    Text("Ready to clean").font(.title3.weight(.semibold))
                     Text("\(Fmt.count(items.count, "item")) · \(Fmt.bytes(engine.selectedBytes))").foregroundStyle(.secondary)
                 }
             }
@@ -85,7 +85,7 @@ struct CleanerSummaryCard: View {
     var body: some View {
         VStack(spacing: 14) {
             Image(systemName: summary.failures.isEmpty ? "checkmark.circle.fill" : "checkmark.seal.fill")
-                .font(.system(size: 46))
+                .font(.system(size: 28))
                 .foregroundStyle(Theme.gradient(Theme.Palette.cleaner))
                 .symbolEffect(.bounce, value: shown)
             CleanerCountUp(value: shown, size: 54)

@@ -91,10 +91,7 @@ enum MenuBarSystem {
 
     static func wifiPower() -> Bool? { CWWiFiClient.shared().interface()?.powerOn() }
 
-    static func setWifi(_ on: Bool) -> String? {
-        guard let i = CWWiFiClient.shared().interface() else { return "No Wi-Fi interface found" }
-        do { try i.setPower(on); return nil } catch { return error.localizedDescription }
-    }
+    static func setWifi(_ on: Bool) -> String? { WiFiTools.setPower(on) }
 
     // MARK: Bluetooth
 

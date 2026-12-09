@@ -161,8 +161,31 @@ enum WiFiTools {
         }
     }
 
+    /// Turns the radio on or off and confirms it really switched. CoreWLAN can report success without
+    /// changing anything (seen when turning Wi-Fi on), so the state is read back and `networksetup`
+    /// is tried as a second route before giving up. Blocking (up to ~4 s): call off the main thread.
     static func setPower(_ on: Bool) -> String? {
-        guard let i = CWWiFiClient.shared().interface() else { return "No Wi-Fi interface" }
-        do { try i.setPower(on); return nil } catch { return error.localizedDescription }
+        // A fresh client: the shared one can hold a stale interface after the radio was off for a while.
+        let client = CWWiFiClient()
+        guard let i = client.interface() ?? CWWiFiClient.shared().interface() else { return "No Wi-Fi interface found" }
+        var failure: String?
+        do { try i.setPower(on) } catch { failure = error.localizedDescription }
+        if waitForPower(i, on, seconds: 1.5) { return nil }
+        if let name = i.interfaceName {
+            let r = Shell.run("/usr/sbin/networksetup", ["-setairportpower", name, on ? "on" : "off"])
+            if !r.ok, failure == nil { failure = r.stderr.isEmpty ? r.stdout : r.stderr }
+            if waitForPower(i, on, seconds: 2.5) { return nil }
+        }
+        let detail = failure?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return "macOS did not turn Wi-Fi \(on ? "on" : "off")." + (detail.isEmpty ? " Try Wi-Fi settings." : " \(detail)")
+    }
+
+    private static func waitForPower(_ i: CWInterface, _ on: Bool, seconds: Double) -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        repeat {
+            if i.powerOn() == on { return true }
+            Thread.sleep(forTimeInterval: 0.15)
+        } while Date() < deadline
+        return i.powerOn() == on
     }
 }

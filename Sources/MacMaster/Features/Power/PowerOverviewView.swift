@@ -127,7 +127,7 @@ struct PowerOverviewTab: View {
             VStack(alignment: .trailing, spacing: 6) {
                 Text("System power").font(.caption.weight(.medium)).foregroundStyle(.secondary)
                 Text(PowerFmt.watts(draw))
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .font(.system(size: 28, weight: .semibold))
                     .monospacedDigit().contentTransition(.numericText())
                     .animation(.smooth, value: draw)
                 if scheduler.powerTrace.count > 1 {
@@ -161,7 +161,7 @@ struct PowerOverviewTab: View {
     private func heroStat(_ title: String, _ value: String, _ caption: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.system(size: 18, weight: .semibold, design: .rounded)).monospacedDigit()
+            Text(value).font(.system(size: 18, weight: .semibold)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.7)
             if let caption { Text(caption).font(.caption2).foregroundStyle(.tertiary).lineLimit(1) }
         }
@@ -228,7 +228,7 @@ private struct PowerEnergyRow: View {
                            color: Theme.levelColor(user.power / 60, warn: 0.35, critical: 0.7), height: 6)
             }
             Text(String(format: "%.1f", user.power))
-                .font(.system(.callout, design: .rounded).weight(.semibold)).monospacedDigit()
+                .font(.system(.callout).weight(.semibold)).monospacedDigit()
                 .frame(width: 48, alignment: .trailing)
             if user.canQuit {
                 Button("Quit") {

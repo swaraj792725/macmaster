@@ -46,7 +46,7 @@ struct WiFiStat: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.caption).foregroundStyle(.secondary)
             Text(value)
-                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .font(.system(size: 14, weight: .semibold))
                 .monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
@@ -254,7 +254,7 @@ struct WiFiThroughputCard: View {
     private func lane(_ title: String, _ symbol: String, _ value: String, _ values: [Double], _ peak: Double, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Label(title, systemImage: symbol).font(.caption.weight(.medium)).foregroundStyle(color)
-            Text(value).font(.system(size: 16, weight: .semibold, design: .rounded)).monospacedDigit()
+            Text(value).font(.system(size: 16, weight: .semibold)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.7)
             Sparkline(values: values, color: color, maxValue: peak).frame(height: 34)
         }
@@ -345,7 +345,7 @@ struct WiFiLatencyCard: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.caption).foregroundStyle(.secondary)
             Text(p.map { WiFiFmt.ms($0.avgMs) } ?? "—")
-                .font(.system(size: 16, weight: .semibold, design: .rounded)).monospacedDigit()
+                .font(.system(size: 16, weight: .semibold)).monospacedDigit()
                 .foregroundStyle(color(p))
             Text(sub(p, host)).font(.caption2).foregroundStyle(.tertiary).lineLimit(1)
         }

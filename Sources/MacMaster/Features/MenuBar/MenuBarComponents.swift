@@ -58,18 +58,16 @@ struct MenuBarLogoTile: View {
     var size: CGFloat = 36
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-            .fill(Theme.gradient(Theme.Palette.dashboard))
-            .overlay(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).strokeBorder(.white.opacity(0.25), lineWidth: 0.5))
+            .fill(Color.primary.opacity(0.08))
             .overlay(
                 Image(nsImage: MenuBarIconRenderer.logoImage(size: 64))
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .foregroundStyle(.white)
-                    .padding(size * 0.14)
+                    .foregroundStyle(Color.primary.opacity(0.8))
+                    .padding(size * 0.16)
             )
             .frame(width: size, height: size)
-            .shadow(color: (Theme.Palette.dashboard.last ?? .black).opacity(0.35), radius: 4, y: 2)
     }
 }
 
@@ -87,18 +85,18 @@ struct MenuBarMiniGauge: View {
         Button(action: action) {
             VStack(spacing: 4) {
                 ZStack {
-                    Circle().stroke(Color.primary.opacity(0.1), lineWidth: 4)
+                    Circle().stroke(Color.primary.opacity(0.1), lineWidth: 3)
                     Circle()
                         .trim(from: 0, to: max(0.01, f))
-                        .stroke(Theme.gradient(colors), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .stroke(Theme.gaugeColor(f), style: StrokeStyle(lineWidth: 3, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .animation(.smooth, value: f)
                     Text("\(Int((f * 100).rounded()))")
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .font(.system(size: 11, weight: .semibold))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                 }
-                .frame(width: 40, height: 40)
+                .frame(width: 34, height: 34)
                 Text(label).font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity)
@@ -125,9 +123,9 @@ struct MenuBarToggleTile: View {
     @State private var hover = false
 
     private var iconCircle: some View {
-        let size: CGFloat = compact ? 34 : 32
+        let size: CGFloat = compact ? 28 : 26
         return ZStack {
-            Circle().fill(isOn ? tint : Color.primary.opacity(0.13))
+            Circle().fill(isOn ? Theme.accent : Color.primary.opacity(0.1))
             if busy {
                 ProgressView().controlSize(.small).scaleEffect(0.65)
             } else {
@@ -146,27 +144,27 @@ struct MenuBarToggleTile: View {
                 if compact {
                     VStack(spacing: 5) {
                         iconCircle
-                        Text(title).font(.system(size: 10.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(title).font(.system(size: 10.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
                         Text(subtitle).font(.system(size: 9.5)).foregroundStyle(.secondary).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 9)
+                    .padding(.vertical, 7)
                 } else {
                     HStack(spacing: 9) {
                         iconCircle
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                            Text(title).font(.system(size: 12, weight: .medium)).lineLimit(1)
                             Text(subtitle).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
                         }
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 10)
-                    .frame(height: 50)
+                    .frame(height: 42)
                 }
             }
             .contentShape(Rectangle())
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(hover ? 0.08 : 0)))
-            .menuBarGlass(radius: 14)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(hover ? 0.08 : 0)))
+            .menuBarGlass(radius: 10)
         }
         .buttonStyle(MenuBarPressStyle())
         .disabled(busy)
@@ -225,19 +223,17 @@ struct MenuBarActionButton: View {
         Button(action: run) {
             VStack(spacing: 4) {
                 ZStack {
-                    Circle().fill(Theme.gradient(action.colors))
+                    Circle().fill(Color.primary.opacity(hover ? 0.14 : 0.08))
                     if busy {
-                        ProgressView().controlSize(.small).scaleEffect(0.6).colorScheme(.dark)
+                        ProgressView().controlSize(.small).scaleEffect(0.6)
                     } else {
-                        Image(systemName: action.symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                        Image(systemName: action.symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.primary.opacity(0.8))
                     }
                 }
-                .frame(width: 34, height: 34)
-                .shadow(color: (action.colors.last ?? .black).opacity(hover ? 0.45 : 0.25), radius: hover ? 6 : 3, y: 2)
+                .frame(width: 28, height: 28)
                 Text(action.title).font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity)
-            .scaleEffect(hover ? 1.04 : 1)
         }
         .buttonStyle(MenuBarPressStyle())
         .disabled(busy)
@@ -270,7 +266,7 @@ struct MenuBarProcessRow: View {
             Spacer(minLength: 6)
             Text(Fmt.bytes(sample.memory)).font(.system(size: 10.5)).foregroundStyle(.secondary).monospacedDigit()
             Text(String(format: "%.0f%%", sample.cpu * 100))
-                .font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit()
+                .font(.system(size: 12, weight: .semibold)).monospacedDigit()
                 .frame(width: 44, alignment: .trailing)
                 .foregroundStyle(Theme.levelColor(sample.cpu, warn: 0.5, critical: 1.0))
             Button(action: quit) {

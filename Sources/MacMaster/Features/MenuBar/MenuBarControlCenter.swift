@@ -58,14 +58,14 @@ struct MenuBarControlCenter: View {
 
     // MARK: Header
 
-    private var scoreColor: Color { health.score >= 80 ? .green : health.score >= 60 ? .orange : .red }
+    private var scoreColor: Color { health.score >= 80 ? Theme.good : health.score >= 60 ? Theme.warn : Theme.bad }
 
     private var header: some View {
         HStack(spacing: 10) {
-            MenuBarLogoTile(size: 38)
+            MenuBarLogoTile(size: 28)
             VStack(alignment: .leading, spacing: 4) {
                 Text(SystemInfo.current.hostName)
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
                 Button { openMain(.health) } label: {
                     HStack(spacing: 5) {
@@ -127,16 +127,16 @@ struct MenuBarControlCenter: View {
             }
             HStack(spacing: 10) {
                 HStack(spacing: 3) {
-                    Image(systemName: "arrow.down").foregroundStyle(Theme.Palette.network)
+                    Image(systemName: "arrow.down").foregroundStyle(.secondary)
                     Text(Fmt.rate(monitor.network.downRate))
-                    Image(systemName: "arrow.up").foregroundStyle(Theme.Palette.cpu).padding(.leading, 4)
+                    Image(systemName: "arrow.up").foregroundStyle(.secondary).padding(.leading, 4)
                     Text(Fmt.rate(monitor.network.upRate))
                 }
                 .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
                 if let t = monitor.thermal.cpu {
                     HStack(spacing: 2) {
-                        Image(systemName: "thermometer.medium").foregroundStyle(Theme.Palette.thermal)
+                        Image(systemName: "thermometer.medium").foregroundStyle(.secondary)
                         Text(Fmt.temperature(t))
                     }
                 }

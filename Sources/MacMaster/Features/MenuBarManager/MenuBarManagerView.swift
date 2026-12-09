@@ -83,7 +83,7 @@ private struct MenuBarManagerHero: View {
                             .font(.system(size: 15, weight: .bold))
                             .contentTransition(.symbolEffect(.replace))
                         Text(manager.isCollapsed ? "Expand" : "Collapse")
-                            .font(.system(size: 16, weight: .semibold, design: .rounded))
+                            .font(.system(size: 16, weight: .semibold))
                     }
                     .padding(.horizontal, 12).padding(.vertical, 6)
                 }
@@ -120,7 +120,7 @@ private struct MenuBarManagerHero: View {
     private func counter(_ title: String, _ value: Int, _ color: Color, unknown: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(unknown ? "–" : "\(value)")
-                .font(.system(size: 44, weight: .bold, design: .rounded))
+                .font(.system(size: 28, weight: .semibold))
                 .foregroundStyle(color)
                 .monospacedDigit()
                 .contentTransition(.numericText())
@@ -217,7 +217,7 @@ private struct MenuBarManagerDropdownHero: View {
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "chevron.down").font(.system(size: 15, weight: .bold))
-                        Text("Open Dropdown").font(.system(size: 16, weight: .semibold, design: .rounded))
+                        Text("Open Dropdown").font(.system(size: 16, weight: .semibold))
                     }
                     .padding(.horizontal, 12).padding(.vertical, 6)
                 }
@@ -239,7 +239,7 @@ private struct MenuBarManagerDropdownHero: View {
     private func counter(_ title: String, _ value: Int, _ color: Color, unknown: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(unknown ? "–" : "\(value)")
-                .font(.system(size: 44, weight: .bold, design: .rounded))
+                .font(.system(size: 28, weight: .semibold))
                 .foregroundStyle(color).monospacedDigit()
                 .contentTransition(.numericText()).animation(.smooth, value: value)
             Text(title).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)

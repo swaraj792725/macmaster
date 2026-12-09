@@ -102,7 +102,7 @@ struct UninstallerAppsView: View {
             UninstallerAppIcon(url: app.url, size: 56)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
-                    Text(app.name).font(.title2.weight(.bold))
+                    Text(app.name).font(.title3.weight(.semibold))
                     if model.isRunning(app) { StatusPill(text: "Running", color: .green) }
                 }
                 Text(app.bundleID + (app.version.isEmpty ? "" : " · v\(app.version)"))

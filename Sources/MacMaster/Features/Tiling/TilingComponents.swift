@@ -191,7 +191,7 @@ struct TilingShortcutRecorder: View {
                 recording ? stopRecording() : startRecording()
             } label: {
                 Text(recording ? "Type shortcut…" : (sc?.display ?? "Record"))
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .font(.system(size: 12, weight: .medium))
                     .monospacedDigit()
                     .foregroundStyle(recording ? Color.accentColor : (sc == nil ? Color.secondary : Color.primary))
                     .frame(minWidth: 84)

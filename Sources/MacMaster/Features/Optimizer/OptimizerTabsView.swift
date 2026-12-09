@@ -239,7 +239,7 @@ private struct OptimizerHistoryRow: View {
             Spacer(minLength: 8)
             if let a = entry.scoreAfter, let b = entry.scoreBefore {
                 VStack(alignment: .trailing, spacing: 1) {
-                    Text("\(b) → \(a)").font(.system(size: 14, weight: .bold, design: .rounded)).monospacedDigit()
+                    Text("\(b) → \(a)").font(.system(size: 14, weight: .bold)).monospacedDigit()
                     Text("score").font(.caption2).foregroundStyle(.secondary)
                 }
             }

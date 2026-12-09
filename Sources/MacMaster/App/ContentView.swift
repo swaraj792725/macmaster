@@ -50,8 +50,8 @@ struct ContentView: View {
                 }
             }
             .listStyle(.sidebar)
-            .environment(\.sidebarRowSize, .large)
-            .navigationSplitViewColumnWidth(min: 220, ideal: 244, max: 300)
+            .environment(\.sidebarRowSize, .medium)
+            .navigationSplitViewColumnWidth(min: 200, ideal: 216, max: 280)
             .safeAreaInset(edge: .top, spacing: 0) {
                 SidebarSearchField(text: $query, focused: $searchFocused,
                                    onMove: { delta in
@@ -110,11 +110,11 @@ struct ContentView: View {
 private struct SidebarRow: View {
     let section: AppSection
     var body: some View {
-        HStack(spacing: 10) {
-            IconTile(symbol: section.symbol, colors: section.colors, size: 24)
-            Text(section.title).font(.body)
+        Label {
+            Text(section.title)
+        } icon: {
+            Image(systemName: SymbolKit.resolve(section.symbol))
         }
-        .padding(.vertical, 2)
         .help(section.blurb)
     }
 }
@@ -125,12 +125,10 @@ private struct SidebarSettingsRow: View {
         Button {
             NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
         } label: {
-            HStack(spacing: 10) {
-                IconTile(symbol: "gearshape.fill", colors: Theme.Palette.gray, size: 24)
-                Text("App Settings").font(.body)
+            HStack(spacing: 0) {
+                Label("App Settings", systemImage: "gearshape")
                 Spacer(minLength: 0)
             }
-            .padding(.vertical, 2)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -183,20 +181,16 @@ private struct SidebarProfileCard: View {
         let symbol = MacIdentity.symbol(modelIdentifier: info.modelIdentifier, hasBattery: battery.reading.isPresent)
         Button(action: action) {
             HStack(spacing: 10) {
-                IconTile(symbol: symbol, colors: Theme.Palette.gray, size: 38)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(info.hostName).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                    Text(info.chip.replacingOccurrences(of: "Apple ", with: ""))
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    Text(info.osVersion).font(.caption2).foregroundStyle(.tertiary).lineLimit(1)
+                IconTile(symbol: symbol, colors: Theme.Palette.gray, size: 28)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(info.hostName).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                    Text(info.chip.replacingOccurrences(of: "Apple ", with: "") + " · " + info.osVersion)
+                        .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(8)
+            .padding(.vertical, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
-                .strokeBorder(Theme.hairline, lineWidth: 0.5))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -183,7 +183,7 @@ struct CaptureView: View {
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(String(format: "%.2f : 1", ratio))
-                        .font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
+                        .font(.system(size: 20, weight: .semibold)).monospacedDigit()
                     Text(ratio >= 7 ? "Excellent" : ratio >= 4.5 ? "Good" : ratio >= 3 ? "Large text only" : "Poor")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -195,7 +195,7 @@ struct CaptureView: View {
                 level("AAA large", ratio >= 4.5)
             }
             HStack(spacing: 12) {
-                Text("Aa").font(.system(size: 28, weight: .bold))
+                Text("Aa").font(.system(size: 20, weight: .semibold))
                 Text("The quick brown fox jumps over the lazy dog.").font(.system(size: 14)).lineLimit(1)
                 Spacer(minLength: 0)
             }

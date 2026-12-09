@@ -131,7 +131,7 @@ struct WindowPreviewSwitcherTile: View {
         .overlay(alignment: .bottomTrailing) {
             if item.appWindowCount > 1 {
                 Text("\(item.appWindowCount)")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .font(.system(size: 11, weight: .bold))
                     .monospacedDigit()
                     .padding(.horizontal, 7).padding(.vertical, 2)
                     .background(.ultraThinMaterial, in: Capsule())
@@ -363,7 +363,7 @@ struct WindowPreviewSwitcherMock: View {
             StatusPill(text: model.live ? "Your windows" : "Sample", color: model.live ? .green : .gray).padding(12)
         }
         .overlay(alignment: .bottomTrailing) {
-            Text("\(settings.switcherShortcut.symbol) ⇥").font(.system(size: 12, weight: .semibold, design: .rounded))
+            Text("\(settings.switcherShortcut.symbol) ⇥").font(.system(size: 12, weight: .semibold))
                 .padding(.horizontal, 10).padding(.vertical, 4)
                 .background(.black.opacity(0.35), in: Capsule())
                 .foregroundStyle(.white).padding(12)

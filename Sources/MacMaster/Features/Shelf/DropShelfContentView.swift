@@ -33,7 +33,7 @@ struct DropShelfContentView: View {
             Text("Shelf").font(.system(size: 14, weight: .semibold))
             if model.items.count > 1 {
                 Text("\(model.items.count)")
-                    .font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit()
+                    .font(.system(size: 11, weight: .bold)).monospacedDigit()
                     .foregroundStyle(.white)
                     .padding(.horizontal, 7).padding(.vertical, 2)
                     .background(Capsule().fill(Color.accentColor))
@@ -57,7 +57,7 @@ struct DropShelfContentView: View {
     private var emptyBody: some View {
         VStack(spacing: 8) {
             Image(systemName: "arrow.down.doc")
-                .font(.system(size: 30)).symbolRenderingMode(.hierarchical).foregroundStyle(.tertiary)
+                .font(.system(size: 24)).symbolRenderingMode(.hierarchical).foregroundStyle(.tertiary)
             Text("Drop files here").font(.callout.weight(.medium))
             Text("Park them, then drag them out anywhere.")
                 .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)

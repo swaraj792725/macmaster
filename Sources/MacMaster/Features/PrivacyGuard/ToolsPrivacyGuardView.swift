@@ -101,7 +101,7 @@ struct ToolsPrivacyGuardView: View {
         HStack(spacing: 16) {
             IconTile(symbol: ToolsTool.privacyGuard.symbol, colors: ToolsTool.privacyGuard.colors, size: 52)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Privacy Guard").font(.title2.weight(.semibold))
+                Text("Privacy Guard").font(.title3.weight(.semibold))
                 StatusPill(text: statusText, color: statusColor)
             }
             Spacer(minLength: 12)

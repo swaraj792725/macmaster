@@ -166,7 +166,7 @@ struct MenuBarManagerSpacingGroup: View {
         HStack(spacing: 8) {
             Slider(value: value.snapped(1), in: 0...20).frame(width: 170)
             Text("\(Int(value.wrappedValue))")
-                .font(.system(.body, design: .rounded).weight(.semibold)).monospacedDigit()
+                .font(.system(.body).weight(.semibold)).monospacedDigit()
                 .frame(width: 26, alignment: .trailing)
         }
     }

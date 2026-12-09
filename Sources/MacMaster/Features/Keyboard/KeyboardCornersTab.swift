@@ -110,7 +110,7 @@ struct KeyboardCornersTab: View {
                                       startPoint: .topLeading, endPoint: .bottomTrailing))
             shape.strokeBorder(Theme.hairline, lineWidth: 1)
             VStack(spacing: 4) {
-                Image(systemName: "macwindow").font(.system(size: 30)).foregroundStyle(.tertiary)
+                Image(systemName: "macwindow").font(.system(size: 24)).foregroundStyle(.tertiary)
                 Text("Choose a corner to configure").font(.caption).foregroundStyle(.secondary)
             }
             VStack {

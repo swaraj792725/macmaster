@@ -218,7 +218,7 @@ struct BatteryGlyph: View {
                 BatteryBoltShape().fill(levelColor).frame(width: height * 0.45, height: height * 0.8)
             }
             Text("\(Int((p * 100).rounded()))")
-                .font(.system(size: height * 1.05, weight: .bold, design: .rounded))
+                .font(.system(size: height * 1.05, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(levelColor)
         }
@@ -313,7 +313,7 @@ struct BatteryGlyph: View {
                     Image(systemName: "powerplug.fill").font(.system(size: height * 0.42, weight: .bold)).foregroundStyle(levelColor)
                 }
                 Text("\(pct)%")
-                    .font(.system(size: height * 0.66, weight: .bold, design: .rounded))
+                    .font(.system(size: height * 0.66, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(Color.primary)
             }
@@ -413,7 +413,7 @@ struct BatteryGlyph: View {
                 Image(systemName: "powerplug.fill").font(.system(size: height * 0.38, weight: .bold)).foregroundStyle(color)
             }
             Text("\(pct)\(suffix)")
-                .font(.system(size: height * 0.64, weight: .bold, design: .rounded))
+                .font(.system(size: height * 0.64, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(color)
         }
@@ -543,7 +543,7 @@ struct BatteryHeroGlyph: View {
                             .shadow(color: .black.opacity(0.4), radius: 3, y: 1)
                     }
                     Text("\(Int((p * 100).rounded()))%")
-                        .font(.system(size: h * 0.42, weight: .bold, design: .rounded))
+                        .font(.system(size: h * 0.42, weight: .bold))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                         .foregroundStyle(.white)

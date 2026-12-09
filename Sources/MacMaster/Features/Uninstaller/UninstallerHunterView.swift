@@ -17,7 +17,7 @@ struct UninstallerHunterView: View {
     private var hero: some View {
         VStack(spacing: 16) {
             IconTile(symbol: "sparkle.magnifyingglass", colors: Theme.Palette.uninstaller, size: 76)
-            Text("Hunt for leftovers").font(.title.weight(.bold))
+            Text("Hunt for leftovers").font(.title3.weight(.semibold))
             Text("Finds files left behind by apps you already deleted – caches, preferences, launch agents, updaters like Keystone and GoogleUpdater, and developer browsers from puppeteer, playwright and Chrome for Testing.")
                 .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 520)
             Button { model.startHunter() } label: {
@@ -34,7 +34,7 @@ struct UninstallerHunterView: View {
 
     private var scanning: some View {
         VStack(spacing: 16) {
-            Image(systemName: "magnifyingglass").font(.system(size: 44))
+            Image(systemName: "magnifyingglass").font(.system(size: 28))
                 .foregroundStyle(Theme.gradient(Theme.Palette.uninstaller))
                 .symbolEffect(.pulse, options: .repeating)
             Text("Scanning…").font(.title3.weight(.semibold))

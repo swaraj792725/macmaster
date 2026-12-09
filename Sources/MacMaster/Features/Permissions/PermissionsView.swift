@@ -94,14 +94,14 @@ struct PermissionsView: View {
             ZStack {
                 Circle().fill((allGranted ? Color(hex: 0x30D158) : Color(hex: 0xFF9F0A)).opacity(0.15))
                 Image(systemName: allGranted ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(allGranted ? Color(hex: 0x30D158) : Color(hex: 0xFF9F0A))
                     .contentTransition(.symbolEffect(.replace))
             }
             .frame(width: 48, height: 48)
             VStack(alignment: .leading, spacing: 6) {
                 Text("\(model.grantedCount) of \(model.total) granted")
-                    .font(.system(size: 20, weight: .semibold, design: .rounded))
+                    .font(.system(size: 20, weight: .semibold))
                     .contentTransition(.numericText())
                 CapsuleBar(fraction: Double(model.grantedCount) / Double(max(1, model.total)),
                            color: allGranted ? Color(hex: 0x30D158) : Theme.Palette.blue.last, height: 6)

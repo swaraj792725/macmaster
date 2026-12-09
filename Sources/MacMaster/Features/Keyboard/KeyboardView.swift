@@ -54,7 +54,7 @@ struct KeyboardKeyCap: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 20, weight: .medium, design: .rounded))
+            .font(.system(size: 20, weight: .medium))
             .frame(width: wide ? 96 : 46, height: 46)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)

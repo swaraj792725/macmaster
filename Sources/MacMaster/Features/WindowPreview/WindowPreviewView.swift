@@ -99,7 +99,7 @@ struct WindowPreviewView: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 8) {
                 ForEach(hints, id: \.0) { key, text in
                     HStack(spacing: 6) {
-                        Text(key).font(.system(size: 12, weight: .semibold, design: .rounded))
+                        Text(key).font(.system(size: 12, weight: .semibold))
                             .padding(.horizontal, 7).padding(.vertical, 2)
                             .background(.primary.opacity(0.10), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                         Text(text).font(.callout).foregroundStyle(.secondary)

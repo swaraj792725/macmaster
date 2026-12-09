@@ -109,7 +109,7 @@ struct TilingView: View {
 
             VStack(spacing: 2) {
                 Text(hoveredLayout?.title ?? "Hover a zone")
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .font(.system(size: 17, weight: .semibold))
                     .contentTransition(.interpolate)
                 Text(target.map { "Click to snap the front window of \($0)" } ?? "Click to snap the last window you used")
                     .font(.callout).foregroundStyle(.secondary)

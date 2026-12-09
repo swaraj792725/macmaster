@@ -207,7 +207,7 @@ private struct CBPreviewCard: View {
                 HStack(spacing: 12) {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 20, weight: .medium)).foregroundStyle(.secondary)
-                    Text("ke").font(.system(size: 22))
+                    Text("ke").font(.system(size: 18))
                     Spacer()
                 }
                 .padding(.horizontal, 20)

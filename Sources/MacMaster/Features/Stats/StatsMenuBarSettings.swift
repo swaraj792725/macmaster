@@ -5,7 +5,7 @@ struct StatsMenuBarSettingsCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                IconTile(symbol: "menubar.rectangle", colors: Theme.Palette.stats, size: 34)
+                IconTile(symbol: "menubar.rectangle", colors: Theme.Palette.stats, size: 26)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Menu Bar").font(.headline)
                     Text("Live stats next to the clock. Click any item for details.").font(.caption).foregroundStyle(.secondary)
@@ -69,10 +69,10 @@ private struct StatsBatteryMenuBarOptions: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(glyph == s.rawValue ? Theme.Palette.stats[0].opacity(0.18) : Color.clear,
+                        .background(glyph == s.rawValue ? Theme.accent.opacity(0.12) : Color.clear,
                                     in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(glyph == s.rawValue ? Theme.Palette.stats[0] : Color.secondary.opacity(0.2), lineWidth: 1))
+                            .strokeBorder(glyph == s.rawValue ? Theme.accent : Color.secondary.opacity(0.2), lineWidth: 1))
                         .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous)) // whole card is the hit target
                     }
                     .buttonStyle(.plain)
@@ -80,12 +80,7 @@ private struct StatsBatteryMenuBarOptions: View {
             }
             Toggle("Show time remaining (Text styles)", isOn: $showTime)
                 .toggleStyle(.switch)
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: "info.circle").foregroundStyle(.secondary)
-                Text("Replace the system battery icon: enable the Battery item above, then hide the macOS one in System Settings → Control Center → Battery → “Show in Menu Bar”.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            if batteryOn { DuplicateIconNote(item: .battery) }
             if !batteryOn {
                 Button("Enable MacMaster battery icon") { batteryOn = true }.controlSize(.small)
             }

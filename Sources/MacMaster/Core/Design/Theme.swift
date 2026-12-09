@@ -27,49 +27,93 @@ enum Theme {
         static let xl: CGFloat = 24
     }
 
-    /// Accent gradients. Each is `[lighter top, base bottom]` in System Settings hues,
-    /// so `IconTile` and gauges get the familiar macOS look.
+    /// The one accent of the app: the user's macOS accent color.
+    static let accent = Color.accentColor
+
+    /// Neutral ink for decorative glyphs and fills: dark gray in light mode, light gray in dark mode.
+    static let ink = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor(white: 0.82, alpha: 1)
+            : NSColor(white: 0.30, alpha: 1)
+    })
+
+    /// Color pairs for `IconTile`, gauges and tints. The app is monochrome: every decorative hue is the
+    /// same neutral ink, so color only ever means status (green good, orange warning, red problem).
     enum Palette {
-        // System Settings hues
-        static let blue    = [Color(hex: 0x4DA3FF), Color(hex: 0x0A7AFF)]
-        static let green   = [Color(hex: 0x5FDB78), Color(hex: 0x28B84A)]
-        static let orange  = [Color(hex: 0xFFB340), Color(hex: 0xFF8A00)]
-        static let red     = [Color(hex: 0xFF6B62), Color(hex: 0xFF3B30)]
-        static let purple  = [Color(hex: 0xC77DEB), Color(hex: 0xAF52DE)]
-        static let pink    = [Color(hex: 0xFF6B8E), Color(hex: 0xFF2D55)]
-        static let gray    = [Color(hex: 0xA5A5AB), Color(hex: 0x76767C)]
-        static let teal    = [Color(hex: 0x6AD4EC), Color(hex: 0x30B0C7)]
-        static let indigo  = [Color(hex: 0x7D7AFF), Color(hex: 0x5856D6)]
-        static let yellow  = [Color(hex: 0xFFDD55), Color(hex: 0xFFC400)]
-        static let mint    = [Color(hex: 0x6EE0C6), Color(hex: 0x00C7BE)]
+        static let neutral = [Theme.ink, Theme.ink]
+
+        // Status hues: the only real colors.
+        static let green   = [Color(hex: 0x30B455), Color(hex: 0x30B455)]
+        static let orange  = [Color(hex: 0xF0900A), Color(hex: 0xF0900A)]
+        static let red     = [Color(hex: 0xF0453A), Color(hex: 0xF0453A)]
+        static let yellow  = [Color(hex: 0xE0A800), Color(hex: 0xE0A800)]
+
+        // Decorative hues, kept as names so call sites still read well. All neutral.
+        static let blue    = neutral
+        static let purple  = neutral
+        static let pink    = neutral
+        static let gray    = neutral
+        static let teal    = neutral
+        static let indigo  = neutral
+        static let mint    = neutral
 
         // Feature areas
-        static let uninstaller = red
-        static let cleaner     = teal
-        static let battery     = green
-        static let stats       = indigo
-        static let health      = pink
-        static let mouse       = gray
-        static let windows     = purple
-        static let tools       = orange
-        static let dashboard   = blue
-        static let neutral     = gray
+        static let uninstaller = neutral
+        static let cleaner     = neutral
+        static let battery     = neutral
+        static let stats       = neutral
+        static let health      = neutral
+        static let mouse       = neutral
+        static let windows     = neutral
+        static let tools       = neutral
+        static let dashboard   = neutral
 
-        // Single metric colors
-        static let cpu     = Color(hex: 0x0A84FF)
-        static let memory  = Color(hex: 0xBF5AF2)
-        static let disk    = Color(hex: 0xFF9F0A)
-        static let network = Color(hex: 0x30D158)
-        static let gpu     = Color(hex: 0xFF375F)
-        static let thermal = Color(hex: 0xFF6A3D)
+        // Metric colors: one accent for every chart, heat is the only exception.
+        static let cpu     = Theme.accent
+        static let memory  = Theme.accent
+        static let disk    = Theme.accent
+        static let network = Theme.accent
+        static let gpu     = Theme.accent
+        static let thermal = Color(hex: 0xF0900A)
     }
 
-    /// Level → color used for gauges and status (good / warn / bad).
+    static let good = Color(hex: 0x30B455)
+    static let warn = Color(hex: 0xF0900A)
+    static let bad = Color(hex: 0xF0453A)
+
+    /// Level → status color (good / warn / bad). Use where the color itself is the message.
     static func levelColor(_ fraction: Double, warn: Double = 0.7, critical: Double = 0.9) -> Color {
-        if fraction >= critical { return Color(hex: 0xFF453A) }
-        if fraction >= warn { return Color(hex: 0xFF9F0A) }
-        return Color(hex: 0x30D158)
+        if fraction >= critical { return bad }
+        if fraction >= warn { return Theme.warn }
+        return good
     }
+
+    /// Level → gauge color: accent while fine, orange and red only when the level needs attention.
+    static func gaugeColor(_ fraction: Double, warn: Double = 0.8, critical: Double = 0.92) -> Color {
+        if fraction >= critical { return bad }
+        if fraction >= warn { return Theme.warn }
+        return accent
+    }
+
+    /// True for the status hues (ours and SwiftUI's). Everything else is decoration and renders neutral.
+    static func isStatus(_ c: Color) -> Bool {
+        c == good || c == warn || c == bad || c == Palette.yellow[0]
+            || c == .red || c == .orange || c == .green || c == .yellow
+    }
+
+    /// One accent ramp for multi-part bars: decorative colors become steps of the accent, status colors are kept.
+    static func ramp(_ colors: [Color]) -> [Color] {
+        let steps: [Double] = [1, 0.6, 0.36, 0.2, 0.12]
+        var n = 0
+        return colors.map { c in
+            if isStatus(c) { return c }
+            defer { n += 1 }
+            return accent.opacity(steps[min(n, steps.count - 1)])
+        }
+    }
+
+    /// Tint for filled controls: status colors pass through, anything decorative becomes the accent.
+    static func controlTint(_ c: Color) -> Color { isStatus(c) ? c : accent }
 
     static func gradient(_ colors: [Color]) -> LinearGradient {
         LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)

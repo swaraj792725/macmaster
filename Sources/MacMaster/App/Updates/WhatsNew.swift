@@ -45,7 +45,7 @@ struct WhatsNewView: View {
             HStack(spacing: 12) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 48, height: 48)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("What's New in MacMaster").font(.title2.weight(.semibold))
+                    Text("What's New in MacMaster").font(.title3.weight(.semibold))
                     Text("Version \(UpdateChecker.currentVersion) (\(UpdateChecker.currentBuild))")
                         .font(.callout).foregroundStyle(.secondary)
                 }

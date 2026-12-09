@@ -71,7 +71,7 @@ struct CleanerScanPane: View {
             HStack(alignment: .center, spacing: 18) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Fmt.bytes(engine.selectedBytes))
-                        .font(.system(size: 42, weight: .bold, design: .rounded)).monospacedDigit()
+                        .font(.system(size: 28, weight: .semibold)).monospacedDigit()
                         .foregroundStyle(Theme.gradient(Theme.Palette.cleaner))
                         .contentTransition(.numericText())
                     Text("selected of \(Fmt.bytes(engine.totalReclaimable)) found · \(Fmt.count(engine.selectedItems.count, "item"))")

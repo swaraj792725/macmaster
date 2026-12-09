@@ -251,16 +251,16 @@ struct ToolsKeepAwakeView: View {
                     .frame(width: 84, height: 84)
                     .shadow(color: (awake.isActive ? Color.orange : .clear).opacity(0.5), radius: 18)
                 Image(systemName: awake.isActive ? "cup.and.heat.waves.fill" : "cup.and.saucer")
-                    .font(.system(size: 34)).foregroundStyle(.white)
+                    .font(.system(size: 24)).foregroundStyle(.white)
                     .symbolEffect(.pulse, isActive: awake.isActive)
             }
             VStack(alignment: .leading, spacing: 4) {
                 if let r = awake.remaining, awake.isActive {
                     Text(ToolsKeepAwake.countdown(r))
-                        .font(.system(size: 40, weight: .bold, design: .rounded)).monospacedDigit()
+                        .font(.system(size: 26, weight: .semibold)).monospacedDigit()
                 } else {
                     Text(awake.isActive ? "Awake" : (awake.isArmed ? "Armed" : "Off"))
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .font(.system(size: 24, weight: .semibold))
                 }
                 Text(awake.statusText).foregroundStyle(.secondary)
             }

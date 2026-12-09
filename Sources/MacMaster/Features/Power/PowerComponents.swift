@@ -164,7 +164,7 @@ struct PowerCountdownRing: View {
                         .font(.system(size: size * 0.11, weight: .semibold))
                         .foregroundStyle(pending.action.colors.last ?? .accentColor)
                     Text(PowerFmt.clock(pending.remaining))
-                        .font(.system(size: size * 0.21, weight: .bold, design: .rounded))
+                        .font(.system(size: size * 0.21, weight: .bold))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                     Text("until \(pending.action.title.lowercased()) · \(PowerFmt.time(pending.fireDate))")

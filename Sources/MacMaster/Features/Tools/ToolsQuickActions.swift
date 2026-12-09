@@ -283,7 +283,7 @@ private struct ToolsScreenshotSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
                 IconTile(symbol: "camera.viewfinder", colors: [Color(hex: 0xF87171), Color(hex: 0xDC2626)], size: 40)
-                Text("Screenshot settings").font(.title2.weight(.bold))
+                Text("Screenshot settings").font(.title3.weight(.semibold))
             }
             Picker("Format", selection: $format) { ForEach(formats, id: \.self) { Text($0.uppercased()).tag($0) } }
                 .pickerStyle(.segmented)

@@ -41,7 +41,7 @@ struct PowerQuickRow: View {
                     IconTile(symbol: p.action.symbol, colors: p.action.colors, size: 26)
                     TimelineView(.periodic(from: .now, by: 1)) { _ in
                         Text(PowerFmt.clock(p.remaining))
-                            .font(.system(size: 10, weight: .semibold, design: .rounded)).monospacedDigit()
+                            .font(.system(size: 10, weight: .semibold)).monospacedDigit()
                     }
                 }
                 .frame(maxWidth: .infinity)

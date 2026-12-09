@@ -84,7 +84,7 @@ private struct PowerTimerCard: View {
             } else {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("\(minutes)").font(.system(size: 44, weight: .bold, design: .rounded)).monospacedDigit()
+                        Text("\(minutes)").font(.system(size: 28, weight: .semibold)).monospacedDigit()
                             .contentTransition(.numericText())
                         Text("minutes").font(.title3).foregroundStyle(.secondary)
                         Stepper("", value: $minutes, in: 1...1440, step: 5).labelsHidden()

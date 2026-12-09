@@ -34,7 +34,7 @@ struct CleanerCategoryRow: View {
                     ProgressView().controlSize(.small)
                 } else {
                     Text(items.isEmpty ? "Clean" : Fmt.bytes(engine.total(id)))
-                        .font(.system(.title3, design: .rounded, weight: .semibold)).monospacedDigit()
+                        .font(.system(.title3, weight: .semibold)).monospacedDigit()
                         .foregroundStyle(items.isEmpty ? .secondary : .primary)
                 }
                 if !items.isEmpty {
@@ -75,7 +75,7 @@ struct CleanerSafetyPill: View {
     let safety: CleanerSafety
     var body: some View {
         Text(safety.title.uppercased())
-            .font(.system(size: 9, weight: .bold, design: .rounded))
+            .font(.system(size: 9, weight: .bold))
             .padding(.horizontal, 6).padding(.vertical, 2)
             .background(safety.color.opacity(0.16), in: Capsule())
             .foregroundStyle(safety.color)

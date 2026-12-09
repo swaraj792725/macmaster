@@ -80,7 +80,7 @@ final class StatsMenuBarController: NSObject, NSPopoverDelegate {
 
     private func wanted(_ m: StatsModule) -> Bool {
         guard StatsSettings.enabled(m) else { return false }
-        if m == .battery { return BatteryMonitor.shared.reading.isPresent }
+        if m == .battery { return BatteryMonitor.shared.reading.isPresent && !AppleMenuExtras.suppresses(.battery) }
         return true
     }
 

@@ -203,7 +203,7 @@ struct StatsCardShell<Accessory: View, Spark: View, Details: View>: View {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(valueText)
-                        .font(.system(size: 36, weight: .bold, design: .rounded))
+                        .font(.system(size: 26, weight: .semibold))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                         .lineLimit(1).minimumScaleFactor(0.6)
@@ -232,7 +232,13 @@ struct StatsStackedBar: View {
         let color: Color
         var id: String { label }
     }
-    let segments: [Segment]
+    private let raw: [Segment]
+    init(segments: [Segment]) { raw = segments }
+
+    private var segments: [Segment] {
+        let colors = Theme.ramp(raw.map(\.color))
+        return zip(raw, colors).map { Segment(label: $0.label, value: $0.value, color: $1) }
+    }
 
     var body: some View {
         let total = max(1, segments.map(\.value).reduce(0, +))
@@ -241,14 +247,14 @@ struct StatsStackedBar: View {
                 HStack(spacing: 2) {
                     ForEach(segments) { s in
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
-                            .fill(s.color.gradient)
+                            .fill(s.color)
                             .frame(width: max(0, (geo.size.width - CGFloat(segments.count - 1) * 2) * s.value / total))
                     }
                 }
                 .animation(.smooth, value: segments.map(\.value))
             }
-            .frame(height: 14)
-            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .frame(height: 8)
+            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), alignment: .leading)], alignment: .leading, spacing: 4) {
                 ForEach(segments) { s in
                     HStack(spacing: 6) {

@@ -30,77 +30,44 @@ enum SymbolKit {
 // MARK: - Icon tile
 
 enum IconTileStyle {
-    /// Solid gradient squircle with white glyph (System Settings).
+    /// Soft squircle with the glyph on it. Default.
     case filled
-    /// Soft hue-tinted squircle with a hue-colored glyph.
+    /// Same as `filled` (kept for call sites).
     case tinted
-    /// Just the glyph, painted with the hue gradient.
+    /// Just the glyph.
     case plain
 }
 
-/// macOS System Settings style icon: continuous squircle, top-to-bottom hue gradient,
-/// inner highlight, hairline stroke, crisp white SF Symbol and a gentle shadow.
+/// Quiet icon tile: a faint squircle with a single-color SF Symbol. Neutral ink by default;
+/// only a status hue (green, orange, red) shows as color.
 struct IconTile: View {
     let symbol: String
     var colors: [Color] = Theme.Palette.neutral
     var size: CGFloat = 28
     var style: IconTileStyle = .filled
 
-    private var top: Color { colors.first ?? .gray }
-    private var bottom: Color { colors.last ?? .gray }
-    private var radius: CGFloat { size * 0.225 }
+    /// Big tiles are compressed so hero icons stay modest.
+    private var side: CGFloat { size <= 28 ? size : 28 + (size - 28) * 0.3 }
+    private var hue: Color {
+        guard let c = colors.last, Theme.isStatus(c) else { return Theme.ink }
+        return c
+    }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        Group {
-            switch style {
-            case .filled: filled(shape)
-            case .tinted: tinted(shape)
-            case .plain: glyph(.hue).frame(width: size, height: size)
+        let shape = RoundedRectangle(cornerRadius: side * 0.26, style: .continuous)
+        let isStatus = hue != Theme.ink
+        ZStack {
+            if style != .plain {
+                shape.fill(isStatus ? hue.opacity(0.14) : Color.primary.opacity(0.06))
             }
+            Text(Image(systemName: SymbolKit.resolve(symbol)))
+                .font(.system(size: side * (style == .plain ? 0.62 : 0.5), weight: .medium))
+                .minimumScaleFactor(0.5)
+                .lineLimit(1)
+                .frame(width: side * 0.8, height: side * 0.8)
+                .foregroundStyle(hue)
         }
-        .frame(width: size, height: size)
+        .frame(width: side, height: side)
         .accessibilityHidden(true)
-    }
-
-    private enum GlyphPaint { case white, hue }
-
-    private func glyph(_ paint: GlyphPaint) -> some View {
-        let font = Font.system(size: size * 0.5, weight: .semibold)
-        return Text(Image(systemName: SymbolKit.resolve(symbol)))
-            .font(font)
-            .minimumScaleFactor(0.5)
-            .lineLimit(1)
-            .frame(width: size * 0.76, height: size * 0.76)
-            .foregroundStyle(paint == .white
-                             ? AnyShapeStyle(.white)
-                             : AnyShapeStyle(Theme.verticalGradient([top, bottom])))
-    }
-
-    private func filled(_ shape: RoundedRectangle) -> some View {
-        ZStack {
-            shape.fill(Theme.verticalGradient([top, bottom]))
-            // soft top highlight
-            shape.fill(LinearGradient(colors: [.white.opacity(0.28), .white.opacity(0)],
-                                      startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.55)))
-            glyph(.white)
-                .shadow(color: .black.opacity(0.18), radius: size * 0.02, y: size * 0.02)
-        }
-        .overlay(
-            shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.4), .black.opacity(0.14)],
-                                              startPoint: .top, endPoint: .bottom),
-                               lineWidth: 0.5)
-        )
-        .shadow(color: size >= 30 ? bottom.opacity(0.28) : .black.opacity(0.12),
-                radius: size >= 30 ? size * 0.09 : 0.8,
-                y: size >= 30 ? size * 0.045 : 0.5)
-    }
-
-    private func tinted(_ shape: RoundedRectangle) -> some View {
-        ZStack {
-            shape.fill(bottom.opacity(0.16))
-            glyph(.hue)
-        }
-        .overlay(shape.strokeBorder(bottom.opacity(0.22), lineWidth: 0.5))
     }
 }

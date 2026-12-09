@@ -36,9 +36,9 @@ struct GroupedSection<Content: View>: View {
             if let title {
                 HStack(spacing: 6) {
                     if let symbol {
-                        Image(systemName: SymbolKit.resolve(symbol)).font(.system(size: 12, weight: .semibold))
+                        Image(systemName: SymbolKit.resolve(symbol)).font(.system(size: 11, weight: .medium))
                     }
-                    Text(title).font(.system(size: 13, weight: .semibold))
+                    Text(title).font(.system(size: 12, weight: .semibold))
                 }
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 4)
@@ -71,7 +71,7 @@ private struct GroupedRowsLayout: _VariadicView_UnaryViewRoot {
             ForEach(children) { child in
                 child
                     .padding(.horizontal, inset)
-                    .padding(.vertical, 9)
+                    .padding(.vertical, 7)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if child.id != last { HairlineDivider(leadingInset: inset) }
             }
@@ -97,7 +97,7 @@ struct SettingsRow<Trailing: View>: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            if let symbol { IconTile(symbol: symbol, colors: colors, size: 28) }
+            if let symbol { IconTile(symbol: symbol, colors: colors, size: 24) }
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.body)
                 if let subtitle {

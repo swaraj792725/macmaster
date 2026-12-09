@@ -75,7 +75,7 @@ struct OptimizerOptimizeTab: View {
             OptimizerScoreRing(score: engine.score, hasScore: engine.hasScore, busy: busy, size: compact ? 120 : 200)
             VStack(alignment: .leading, spacing: 10) {
                 Text(headline(busy: busy))
-                    .font(.system(size: compact ? 20 : 26, weight: .bold, design: .rounded))
+                    .font(.system(size: compact ? 20 : 26, weight: .bold))
                     .contentTransition(.opacity)
                 Text(subline(busy: busy))
                     .font(.callout).foregroundStyle(.secondary)
@@ -168,7 +168,7 @@ struct OptimizerOptimizeTab: View {
             }
             if engine.recommendations.isEmpty {
                 VStack(spacing: 12) {
-                    Image(systemName: "checkmark.seal.fill").font(.system(size: 44))
+                    Image(systemName: "checkmark.seal.fill").font(.system(size: 28))
                         .foregroundStyle(Theme.gradient(OptimizerGrade.colors(100)))
                     Text("Nothing to optimize").font(.title3.weight(.semibold))
                     Text("Memory, CPU, disk and startup all look healthy.").foregroundStyle(.secondary)
@@ -196,7 +196,7 @@ struct OptimizerOptimizeTab: View {
                 HStack(spacing: 14) {
                     ProgressView().controlSize(.regular)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Optimizing…").font(.system(size: 22, weight: .bold, design: .rounded))
+                        Text("Optimizing…").font(.system(size: 18, weight: .semibold))
                         Text("\(finished) of \(tasks.count) tasks finished").font(.callout).foregroundStyle(.secondary).monospacedDigit()
                     }
                     Spacer()
@@ -346,7 +346,7 @@ struct OptimizerFactorsCard: View {
                             if f.isGood {
                                 Image(systemName: "checkmark.circle.fill").foregroundStyle(Color(hex: 0x22C55E))
                             } else {
-                                Text("-\(f.penalty)").font(.system(size: 13, weight: .bold, design: .rounded))
+                                Text("-\(f.penalty)").font(.system(size: 13, weight: .bold))
                                     .foregroundStyle(f.penalty >= 10 ? Color(hex: 0xEF4444) : Color(hex: 0xF59E0B))
                                     .monospacedDigit()
                             }
@@ -415,7 +415,7 @@ struct OptimizerResultView: View {
                 IconTile(symbol: ok ? "checkmark" : "exclamationmark.triangle.fill", colors: colors, size: 64)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(ok ? "All optimized" : (result.succeeded > 0 ? "Optimized with some issues" : "Nothing was changed"))
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .font(.system(size: 18, weight: .semibold))
                     Text(result.summary).font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()

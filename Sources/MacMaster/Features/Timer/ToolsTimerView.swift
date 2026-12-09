@@ -156,7 +156,7 @@ struct ToolsTimerView: View {
             HStack(alignment: .center, spacing: 16) {
                 TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !engine.swRunning)) { ctx in
                     Text(TimerFormat.stopwatch(engine.swElapsed(at: ctx.date)))
-                        .font(.system(size: 42, weight: .semibold, design: .rounded))
+                        .font(.system(size: 28, weight: .semibold))
                         .monospacedDigit()
                 }
                 Spacer()
@@ -269,7 +269,7 @@ private struct TimerRowView: View {
                 }
                 Spacer(minLength: 8)
                 Text(timer.status == .finished ? "Done" : TimerFormat.clock(remaining))
-                    .font(.system(size: 26, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .font(.system(size: 20, weight: .semibold)).monospacedDigit()
                     .foregroundStyle(timer.status == .paused ? .secondary : .primary)
                 controls
             }

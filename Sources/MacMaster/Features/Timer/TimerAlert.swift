@@ -108,7 +108,7 @@ private struct TimerAlertView: View {
             HStack(spacing: 12) {
                 IconTile(symbol: "timer", colors: Theme.Palette.orange, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Time's up").font(.system(size: 20, weight: .bold, design: .rounded))
+                    Text("Time's up").font(.system(size: 20, weight: .bold))
                     Text(alert?.label ?? "").font(.callout).foregroundStyle(.secondary).lineLimit(1)
                     if let d = alert?.detail { Text(d).font(.caption).foregroundStyle(.secondary) }
                 }

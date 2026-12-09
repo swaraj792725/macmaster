@@ -9,13 +9,10 @@ struct MMPrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.callout.weight(.semibold))
+            .font(.callout.weight(.medium))
             .foregroundStyle(.white)
-            .padding(.horizontal, 16).padding(.vertical, 7)
-            .background(
-                Capsule().fill(LinearGradient(colors: [tint.lighter(0.12), tint], startPoint: .top, endPoint: .bottom))
-            )
-            .overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 0.5))
+            .padding(.horizontal, 14).padding(.vertical, 5)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.controlTint(tint)))
             .opacity(isEnabled ? (configuration.isPressed ? 0.82 : 1) : 0.45)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.smooth(duration: 0.15), value: configuration.isPressed)
@@ -29,11 +26,12 @@ struct MMSecondaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.callout.weight(.medium))
-            .foregroundStyle(tint)
-            .padding(.horizontal, 14).padding(.vertical, 6)
-            .background(Capsule().fill(tint.opacity(configuration.isPressed ? 0.14 : 0.07)))
-            .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
+            .font(.callout)
+            .foregroundStyle(Theme.isStatus(tint) ? tint : Color.primary)
+            .padding(.horizontal, 12).padding(.vertical, 5)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(Color.primary.opacity(configuration.isPressed ? 0.12 : 0.06)))
+            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.5))
             .opacity(isEnabled ? 1 : 0.45)
             .animation(.smooth(duration: 0.15), value: configuration.isPressed)
     }
@@ -46,10 +44,11 @@ struct MMGhostButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.callout.weight(.medium))
-            .foregroundStyle(tint)
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(Capsule().fill(tint.opacity(configuration.isPressed ? 0.18 : (hover ? 0.10 : 0))))
+            .font(.callout)
+            .foregroundStyle(Theme.controlTint(tint))
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(Color.primary.opacity(configuration.isPressed ? 0.12 : (hover ? 0.06 : 0))))
             .onHover { hover = $0 }
             .animation(.smooth(duration: 0.15), value: hover)
     }
@@ -71,7 +70,7 @@ extension ButtonStyle where Self == MMGhostButtonStyle {
 
 /// Plain button that gives its (card) label a hover lift + press feedback.
 struct MMCardButtonStyle: ButtonStyle {
-    var scale: CGFloat = 1.012
+    var scale: CGFloat = 1.0
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -93,8 +92,8 @@ struct HoverLift: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scaleEffect(pressed ? 0.985 : (hover ? scale : 1))
-            .brightness(hover ? 0.025 : 0)
+            .opacity(pressed ? 0.8 : 1)
+            .brightness(hover ? 0.02 : 0)
             .onHover { hover = $0 }
             .animation(.smooth(duration: 0.18), value: hover)
             .animation(.smooth(duration: 0.12), value: pressed)

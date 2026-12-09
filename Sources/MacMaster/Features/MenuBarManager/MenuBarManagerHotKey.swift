@@ -108,7 +108,7 @@ struct MenuBarManagerHotKeyField: View {
                 else { recorder.start { hotKey = $0 } }
             } label: {
                 Text(recorder.isRecording ? recorder.hint : hotKey.display)
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .font(.system(size: 13, weight: .medium))
                     .monospacedDigit()
                     .frame(minWidth: 118)
                     .padding(.horizontal, 10).padding(.vertical, 5)

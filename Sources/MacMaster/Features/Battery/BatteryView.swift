@@ -53,7 +53,7 @@ private struct BatteryHeroCard: View {
                 .padding(.vertical, 8)
             VStack(alignment: .leading, spacing: 10) {
                 Text(BatteryFormat.headline(r))
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .font(.system(size: 24, weight: .semibold))
                     .contentTransition(.interpolate)
                 Text(BatteryFormat.detail(r))
                     .font(.title3).foregroundStyle(.secondary)
@@ -169,7 +169,7 @@ private struct BatteryMetric: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.caption).foregroundStyle(.secondary)
             Text(value)
-                .font(.system(size: 19, weight: .semibold, design: .rounded))
+                .font(.system(size: 19, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(color ?? .primary)
                 .contentTransition(.numericText())
