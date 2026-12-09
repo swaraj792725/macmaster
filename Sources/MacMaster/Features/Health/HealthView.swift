@@ -53,13 +53,11 @@ private struct HealthScoreRing: View {
     var body: some View {
         let colors = HealthScoring.colors(score)
         ZStack {
-            Circle().stroke(.quaternary, lineWidth: 14)
+            Circle().stroke(Color.primary.opacity(0.08), lineWidth: 10)
             Circle()
                 .trim(from: 0, to: max(0.001, shown / 100))
-                .stroke(AngularGradient(colors: colors + [colors[0]], center: .center),
-                        style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                .stroke(colors[0], style: StrokeStyle(lineWidth: 10, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .shadow(color: colors[1].opacity(0.45), radius: 8)
             VStack(spacing: 0) {
                 Text("\(score)")
                     .font(.system(size: 28, weight: .semibold))
@@ -68,7 +66,7 @@ private struct HealthScoreRing: View {
                 Text("of 100").font(.caption).foregroundStyle(.secondary)
             }
         }
-        .frame(width: 150, height: 150)
+        .frame(width: 120, height: 120)
         .onAppear { withAnimation(.easeOut(duration: 1.0)) { shown = Double(score) } }
         .onChange(of: score) { _, new in withAnimation(.smooth(duration: 0.8)) { shown = Double(new) } }
     }
@@ -84,8 +82,8 @@ private struct HealthHeroCard: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 Text(HealthScoring.label(monitor.score))
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(Theme.gradient(colors))
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(colors[0])
                 Text(monitor.summary)
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

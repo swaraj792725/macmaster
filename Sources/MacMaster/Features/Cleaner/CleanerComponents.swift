@@ -6,49 +6,38 @@ struct CleanerOrb: View {
     var progress: Double = 0
     var title: String
     var subtitle: String?
-    var size: CGFloat = 190
+    var size: CGFloat = 132
     var action: () -> Void = {}
-
-    private let colors = Theme.Palette.cleaner
 
     var body: some View {
         Button(action: action) {
-            // Idle orb is static; it only animates (capped at 30 fps) while a scan runs.
-            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !scanning)) { tl in
-                let t = tl.date.timeIntervalSinceReferenceDate
-                let speed = scanning ? 1.0 : 0.35
-                ZStack {
-                    ForEach(0..<3, id: \.self) { i in
-                        let phase = (t * 0.45 * speed + Double(i) / 3).truncatingRemainder(dividingBy: 1)
-                        Circle()
-                            .stroke(colors[0].opacity((1 - phase) * 0.35), lineWidth: 2)
-                            .scaleEffect(0.86 + phase * 0.5)
-                    }
-                    Circle()
-                        .fill(RadialGradient(colors: [colors[0].opacity(0.95), colors[1]],
-                                             center: .topLeading, startRadius: 4, endRadius: size * 0.8))
-                        .frame(width: size * 0.78, height: size * 0.78)
-                        .shadow(color: colors[1].opacity(0.55), radius: 24, y: 8)
-                        .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-                        .scaleEffect(1 + 0.015 * sin(t * (scanning ? 4 : 1.6)))
-                    Circle()
-                        .trim(from: 0, to: scanning ? max(0.08, min(progress, 1)) : 0.22)
-                        .stroke(AngularGradient(colors: [.white.opacity(0), .white.opacity(0.95)], center: .center),
-                                style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                        .frame(width: size * 0.9, height: size * 0.9)
-                        .rotationEffect(.degrees(scanning ? t * 220 : t * 40))
-                    VStack(spacing: 2) {
-                        Text(title)
-                            .font(.system(size: size * 0.17, weight: .bold))
-                            .foregroundStyle(.white)
-                            .contentTransition(.numericText())
-                        if let subtitle {
-                            Text(subtitle).font(.caption).foregroundStyle(.white.opacity(0.85))
-                        }
+            ZStack {
+                Circle().stroke(Color.primary.opacity(0.08), lineWidth: 4)
+                Circle()
+                    .trim(from: 0, to: scanning ? max(0.02, min(progress, 1)) : 0)
+                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.smooth, value: progress)
+                Circle()
+                    .fill(scanning ? AnyShapeStyle(Color.primary.opacity(0.06)) : AnyShapeStyle(Theme.accent))
+                    .padding(10)
+                VStack(spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 20, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(scanning ? Color.primary : .white)
+                        .contentTransition(.numericText())
+                        .minimumScaleFactor(0.6).lineLimit(1)
+                    if let subtitle {
+                        Text(subtitle).font(.caption)
+                            .foregroundStyle(scanning ? Color.secondary : Color.white.opacity(0.85))
+                            .lineLimit(1)
                     }
                 }
-                .frame(width: size, height: size)
+                .padding(.horizontal, 18)
             }
+            .frame(width: size, height: size)
+            .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .disabled(scanning)

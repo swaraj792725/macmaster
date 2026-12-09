@@ -52,10 +52,9 @@ enum HealthScoring {
 
     static func colors(_ score: Int) -> [Color] {
         switch score {
-        case 90...: [Color(hex: 0x34D399), Color(hex: 0x10B981)]
-        case 75..<90: [Color(hex: 0x4ADE80), Color(hex: 0x22D3EE)]
-        case 55..<75: [Color(hex: 0xFBBF24), Color(hex: 0xF59E0B)]
-        default: [Color(hex: 0xF87171), Color(hex: 0xDC2626)]
+        case 75...: Theme.Palette.green
+        case 55..<75: Theme.Palette.orange
+        default: Theme.Palette.red
         }
     }
 

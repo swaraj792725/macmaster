@@ -116,11 +116,6 @@ struct OptimizerOptimizeTab: View {
             Spacer(minLength: 0)
         }
         .card(padding: compact ? 18 : 28)
-        .background(alignment: .topLeading) {
-            RadialGradient(colors: [(colors.first ?? .clear).opacity(0.10), .clear], center: .topLeading, startRadius: 0, endRadius: 360)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
-                .allowsHitTesting(false)
-        }
     }
 
     private func headline(busy: Bool) -> String {

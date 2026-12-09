@@ -206,12 +206,14 @@ struct RingGauge: View {
     var colors: [Color]? = nil
     var label: String? = nil
     var valueText: String? = nil
+    /// For health-style values: turns orange/red when the level gets LOW instead of high.
+    var higherIsBetter = false
 
     var body: some View {
         let clamped = min(max(fraction, 0), 1)
         // Only a status hue is honored; decorative colors fall back to the accent (orange/red when high).
         let custom = colors?.last.flatMap { Theme.isStatus($0) ? $0 : nil }
-        let base = custom ?? Theme.gaugeColor(clamped)
+        let base = custom ?? (higherIsBetter ? Theme.gaugeColor(1 - clamped, warn: 0.2, critical: 0.3) : Theme.gaugeColor(clamped))
         ZStack {
             Circle().stroke(Color.primary.opacity(0.08), lineWidth: lineWidth)
             Circle()

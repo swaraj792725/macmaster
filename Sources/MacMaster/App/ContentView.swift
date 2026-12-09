@@ -113,7 +113,7 @@ private struct SidebarRow: View {
         Label {
             Text(section.title)
         } icon: {
-            Image(systemName: SymbolKit.resolve(section.symbol))
+            Image(systemName: SymbolKit.resolve(section.symbol)).foregroundStyle(.secondary)
         }
         .help(section.blurb)
     }

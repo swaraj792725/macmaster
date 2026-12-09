@@ -142,8 +142,8 @@ struct CleanerScanPane: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("See what's in System Data", action: openSystemData)
-                .buttonStyle(.mmPrimary(tint: Theme.Palette.cleaner.last ?? .teal))
+            Button("Open System Data", action: openSystemData)
+                .buttonStyle(.mmSecondary)
         }
         .card()
     }
@@ -159,8 +159,8 @@ struct CleanerScanPane: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("See what's using RAM", action: openMemory)
-                .buttonStyle(.mmPrimary(tint: Theme.Palette.memory))
+            Button("Open Memory", action: openMemory)
+                .buttonStyle(.mmSecondary)
             Button {
                 engine.freeRAM()
             } label: {

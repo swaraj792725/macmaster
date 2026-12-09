@@ -123,9 +123,8 @@ private struct BatteryHealthCard: View {
             }
             HStack(spacing: 18) {
                 RingGauge(fraction: health, lineWidth: 11,
-                          colors: BatteryPalette.gradient(max(0.5, health)),
                           label: "of design",
-                          valueText: Fmt.percent(health))
+                          valueText: Fmt.percent(health), higherIsBetter: true)
                     .frame(width: 104, height: 104)
                 VStack(alignment: .leading, spacing: 6) {
                     capRow("Design", r.designCapacity)
