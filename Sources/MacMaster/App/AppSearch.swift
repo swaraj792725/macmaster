@@ -232,6 +232,7 @@ extension AppSection {
         case .power: "sleep shutdown schedule restart energy pmset wake"
         case .stats: "cpu gpu memory ram disk network temperature processes activity monitor"
         case .health: "watchdog issues alerts security notifications"
+        case .guard: "throttle slow heavy apps hot heat thermal fans lag cool quiet"
         case .mouse: "scroll wheel buttons gestures pointer acceleration logitech"
         case .keyboard: "hyper key shortcuts hot corners snippets text expansion key visualizer"
         case .windows: "alt tab cmd tab switcher dock preview thumbnails"
