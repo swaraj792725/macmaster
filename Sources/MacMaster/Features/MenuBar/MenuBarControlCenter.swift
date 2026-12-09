@@ -93,7 +93,7 @@ struct MenuBarControlCenter: View {
 
     private var issuesBanner: some View {
         let worst = health.issues.map(\.severity).max() ?? .info
-        let color: Color = worst == .critical ? .red : .orange
+        let color: Color = worst == .critical ? Theme.bad : Theme.warn
         return Button { openMain(.health) } label: {
             HStack(spacing: 9) {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(color).font(.system(size: 15))
@@ -227,19 +227,19 @@ struct MenuBarControlCenter: View {
                 Button { TilingEngine.shared.tileAll() } label: {
                     HStack(spacing: 9) {
                         ZStack {
-                            Circle().fill(Color.primary.opacity(0.13))
-                            Image(systemName: "square.grid.2x2").font(.system(size: 14, weight: .semibold))
+                            Circle().fill(Color.primary.opacity(0.1))
+                            Image(systemName: "square.grid.2x2").font(.system(size: 12, weight: .medium))
                         }
-                        .frame(width: 34, height: 34)
+                        .frame(width: 28, height: 28)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("Tile All").font(.system(size: 12, weight: .semibold))
+                            Text("Tile All").font(.system(size: 12, weight: .medium))
                             Text("Grid this screen").font(.system(size: 10.5)).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 10)
                     .frame(width: 150, height: 64)
-                    .menuBarGlass(radius: 14)
+                    .menuBarGlass(radius: 10)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(MenuBarPressStyle())
@@ -297,7 +297,7 @@ struct MenuBarControlCenter: View {
         } else if let t = model.toast {
             HStack(spacing: 6) {
                 Image(systemName: t.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                    .foregroundStyle(t.isError ? .orange : .green)
+                    .foregroundStyle(t.isError ? Theme.warn : Theme.good)
                 Text(t.text).font(.system(size: 11)).lineLimit(3)
                 Spacer(minLength: 0)
             }

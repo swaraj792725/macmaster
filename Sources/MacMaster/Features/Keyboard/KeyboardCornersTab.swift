@@ -106,8 +106,7 @@ struct KeyboardCornersTab: View {
     private var diagram: some View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         return ZStack {
-            shape.fill(LinearGradient(colors: [Color(hex: 0x5856D6).opacity(0.22), Color(hex: 0xAF52DE).opacity(0.14)],
-                                      startPoint: .topLeading, endPoint: .bottomTrailing))
+            shape.fill(Color.primary.opacity(0.05))
             shape.strokeBorder(Theme.hairline, lineWidth: 1)
             VStack(spacing: 4) {
                 Image(systemName: "macwindow").font(.system(size: 24)).foregroundStyle(.tertiary)

@@ -229,10 +229,9 @@ enum OptimizerGrade {
     }
     static func colors(_ score: Int) -> [Color] {
         switch score {
-        case 85...: [Color(hex: 0x34D399), Color(hex: 0x0EA5E9)]
-        case 65..<85: [Color(hex: 0xA3E635), Color(hex: 0x34D399)]
-        case 45..<65: [Color(hex: 0xFBBF24), Color(hex: 0xF97316)]
-        default: [Color(hex: 0xF97316), Color(hex: 0xEF4444)]
+        case 65...: Theme.Palette.green
+        case 45..<65: Theme.Palette.orange
+        default: Theme.Palette.red
         }
     }
 }

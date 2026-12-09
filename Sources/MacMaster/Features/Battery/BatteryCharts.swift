@@ -76,11 +76,11 @@ struct BatteryTemperatureChart: View {
                 // Area starts at the axis floor, not 0 °C, so it stays inside the plot.
                 AreaMark(x: .value("Time", p.date), yStart: .value("Floor", lo), yEnd: .value("°C", p.value),
                          series: .value("S", p.segment))
-                    .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFB923C).opacity(0.35), .clear],
+                    .foregroundStyle(LinearGradient(colors: [Theme.accent.opacity(0.22), .clear],
                                                     startPoint: .top, endPoint: .bottom))
                     .interpolationMethod(.monotone)
                 LineMark(x: .value("Time", p.date), y: .value("°C", p.value), series: .value("S", p.segment))
-                    .foregroundStyle(Color(hex: 0xFB923C))
+                    .foregroundStyle(Theme.accent)
                     .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
                     .interpolationMethod(.monotone)
             }

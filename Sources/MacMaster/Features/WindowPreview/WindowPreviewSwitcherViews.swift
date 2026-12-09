@@ -385,10 +385,10 @@ struct WindowPreviewSwitcherMock: View {
 
     private var wallpaper: some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: 0x3A2E8F), Color(hex: 0x8E3FBF), Color(hex: 0xE0567A)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-            Circle().fill(Color(hex: 0x5AC8FA).opacity(0.35)).frame(width: 280).blur(radius: 60).offset(x: -220, y: -40)
-            Circle().fill(Color(hex: 0xFFB340).opacity(0.30)).frame(width: 240).blur(radius: 60).offset(x: 240, y: 60)
+            LinearGradient(colors: [Color(white: 0.32), Color(white: 0.18)],
+                           startPoint: .top, endPoint: .bottom)
+            Circle().fill(Color.white.opacity(0.07)).frame(width: 280).blur(radius: 60).offset(x: -220, y: -40)
+            Circle().fill(Color.white.opacity(0.05)).frame(width: 240).blur(radius: 60).offset(x: 240, y: 60)
         }
     }
 

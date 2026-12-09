@@ -64,8 +64,8 @@ struct TilingMiniScreen: View {
             let size = geo.size
             let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
             ZStack(alignment: .topLeading) {
-                shape.fill(LinearGradient(colors: [Color(hex: 0x6A8DFF), Color(hex: 0x9B6BFF), Color(hex: 0xFF7DB0)],
-                                          startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.85))
+                shape.fill(LinearGradient(colors: [Color(white: 0.36), Color(white: 0.22)],
+                                          startPoint: .top, endPoint: .bottom))
                 // menu bar
                 Rectangle().fill(.white.opacity(0.22)).frame(height: size.height * 0.055)
                 // target preview
