@@ -2,7 +2,7 @@ import SwiftUI
 
 struct CleanerView: View {
     private enum Tab: String, CaseIterable, Identifiable {
-        case scan = "Smart Scan", memory = "Memory", projects = "Projects", auto = "Auto-Clean"
+        case scan = "Smart Scan", systemData = "System Data", memory = "Memory", projects = "Projects", auto = "Auto-Clean"
         var id: String { rawValue }
     }
     @State private var tab: Tab = .scan
@@ -14,11 +14,12 @@ struct CleanerView: View {
                 Picker("", selection: $tab) {
                     ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
                 }
-                .pickerStyle(.segmented).labelsHidden().frame(width: 400)
+                .pickerStyle(.segmented).labelsHidden().frame(width: 490)
             }
             if tab != .memory { CleanerDiskHeader() }
             switch tab {
-            case .scan: CleanerScanPane(openMemory: { tab = .memory })
+            case .scan: CleanerScanPane(openMemory: { tab = .memory }, openSystemData: { tab = .systemData })
+            case .systemData: CleanerSystemDataView()
             case .memory: CleanerMemoryView()
             case .projects: CleanerProjectsView()
             case .auto: CleanerAutoView().searchAnchor("cleaner.auto")

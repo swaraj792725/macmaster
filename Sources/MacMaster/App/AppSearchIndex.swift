@@ -41,6 +41,12 @@ enum AppSearchIndex {
 
     private static let cleaner: [SearchEntry] = [
         SearchEntry(.cleaner, crumb: "Smart Scan", "Smart Scan", "scan junk caches logs developer xcode trash", tab: "Smart Scan"),
+        SearchEntry(.cleaner, crumb: "System Data", "System Data", "storage system data catalog what is using space large macos", anchor: "cleaner.systemdata", tab: "System Data"),
+        SearchEntry(.cleaner, crumb: "System Data", "Clean System Data", "clean system data storage free space temp caches", anchor: "cleaner.systemdata", tab: "System Data"),
+        SearchEntry(.cleaner, crumb: "System Data", "iPhone and iPad backups", "ios backup device itunes finder mobilesync", anchor: "cleaner.systemdata", tab: "System Data"),
+        SearchEntry(.cleaner, crumb: "System Data", "Electron and app caches", "chromium electron cache gpucache code cache service worker slack discord vscode", anchor: "cleaner.systemdata", tab: "System Data"),
+        SearchEntry(.cleaner, crumb: "System Data", "Temporary files and QuickLook thumbnails", "temp var folders quicklook thumbnails tmp", anchor: "cleaner.systemdata", tab: "System Data"),
+        SearchEntry(.cleaner, crumb: "System Data", "Sleep image, swap and Docker", "sleepimage swap docker disk virtual machine local snapshots simulators ipsw", anchor: "cleaner.systemdata", tab: "System Data"),
         SearchEntry(.cleaner, crumb: "Memory", "Free up memory", "ram memory quit apps idle free used pressure", anchor: "cleaner.memory", tab: "Memory"),
         SearchEntry(.cleaner, crumb: "Memory", "Apps opened at login", "login items startup boot ram memory", anchor: "cleaner.memory", tab: "Memory"),
         SearchEntry(.cleaner, crumb: "Smart Scan", "Disk usage", "storage free space available", tab: "Smart Scan"),
