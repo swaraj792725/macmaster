@@ -90,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         KeyboardEngine.shared.stop()
         PowerScheduler.shared.stop()
         GuardEngine.shared.stop()
+        AppUsageTracker.shared.stop()
     }
 
     /// Keep running in the menu bar after the window closes.
@@ -105,12 +106,14 @@ enum Services {
     static func startAll() {
         SystemMonitor.shared.start()
         BatteryMonitor.shared.start()
+        BluetoothBatteryMonitor.shared.start()
         HealthMonitor.shared.start()
         MenuBarHooks.quickOptimize = { await OptimizerEngine.shared.quickOptimize() }
         MenuBarHooks.freeMemory = { await OptimizerEngine.shared.freeMemory() }
         if isSnapshotRun { return }
         FrontAppTracker.start()
         GuardEngine.shared.start()
+        AppUsageTracker.shared.start()
         CleanerScheduler.shared.start()
         StatsMenuBarController.shared.start()
         MouseEngine.shared.start()
