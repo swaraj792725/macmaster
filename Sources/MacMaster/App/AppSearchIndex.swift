@@ -72,6 +72,8 @@ enum AppSearchIndex {
         SearchEntry(.stats, crumb: "Network", "Network traffic", "download upload bandwidth speed", anchor: "stats.network"),
         SearchEntry(.stats, crumb: "Sensors", "Temperatures and fans", "thermal heat fan rpm sensors", anchor: "stats.sensors"),
         SearchEntry(.stats, crumb: "Power", "Power draw", "watts energy consumption", anchor: "stats.power"),
+        SearchEntry(.stats, crumb: "App Usage", "App usage today", "screen time frontmost active time apps used hours week", anchor: "stats.usage"),
+        SearchEntry(.battery, crumb: "Devices", "Bluetooth device batteries", "airpods mouse keyboard trackpad magic left right case low battery notify", anchor: "battery.devices"),
         SearchEntry(.stats, crumb: "Processes", "Process explorer", "top apps kill quit activity monitor", anchor: "stats.processes"),
         SearchEntry(.stats, crumb: "Menu bar", "Menu bar stats style", "menu bar graph text sparkline style", anchor: "stats.menubar"),
         SearchEntry(.stats, crumb: "Menu bar", "Show time remaining (Text styles)", "menu bar battery text", anchor: "stats.menubar"),

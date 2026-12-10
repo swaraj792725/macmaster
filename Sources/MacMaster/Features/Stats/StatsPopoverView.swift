@@ -149,6 +149,7 @@ private struct StatsBatteryPopoverBody: View {
                 if !level.isEmpty {
                     BatterySegmentedChart(points: level, yDomain: 0...100, unit: "%").frame(height: 110)
                 }
+                BluetoothDevicesCompact()
                 Text("Apps using energy").font(.subheadline.weight(.semibold))
                 StatsProcessList(processes: sys.topCPU, value: { String(format: "%.1f%%", $0.cpu * 100) }, limit: 4)
             }

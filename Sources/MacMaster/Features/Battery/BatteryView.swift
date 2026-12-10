@@ -33,6 +33,7 @@ struct BatteryView: View {
                     BatteryAlertsCard()
                 }
 
+                BluetoothDevicesSection().searchAnchor("battery.devices")
                 BatteryChartsSection()
             }
         }

@@ -9,7 +9,7 @@ struct StatsView: View {
     var body: some View {
         Page(jump: [PageJump("stats.cpu", "CPU"), PageJump("stats.memory", "Memory"), PageJump("stats.gpu", "GPU"),
                     PageJump("stats.disk", "Disk"), PageJump("stats.network", "Network"), PageJump("stats.sensors", "Sensors"),
-                    PageJump("stats.power", "Power"), PageJump("stats.processes", "Processes"),
+                    PageJump("stats.power", "Power"), PageJump("stats.usage", "App Usage"), PageJump("stats.processes", "Processes"),
                     PageJump("stats.menubar", "Menu bar")]) {
             PageHeader(title: "Stats", subtitle: "\(SystemInfo.current.chip) · \(SystemInfo.current.osVersion) · up \(StatsFmt.uptime(SystemInfo.uptime))",
                        symbol: "chart.bar.xaxis", colors: Theme.Palette.stats) {
@@ -39,6 +39,7 @@ struct StatsView: View {
                 StatsPowerCard().searchAnchor("stats.power")
             }
 
+            AppUsageCard().searchAnchor("stats.usage")
             StatsProcessExplorer().searchAnchor("stats.processes")
             StatsMenuBarSettingsCard().searchAnchor("stats.menubar")
         }
