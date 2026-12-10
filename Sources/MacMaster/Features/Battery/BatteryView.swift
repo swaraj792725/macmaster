@@ -29,6 +29,8 @@ struct BatteryView: View {
                     BatteryElectricalCard(reading: r)
                     BatteryCellsCard(reading: r)
                     BatteryEstimatesCard(reading: r, history: monitor.history)
+                    BatteryTimeCard()
+                    BatteryEnergyUsersCard()
                     BatteryEnergyCard()
                     BatteryAlertsCard()
                 }

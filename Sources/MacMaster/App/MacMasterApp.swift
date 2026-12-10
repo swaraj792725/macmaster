@@ -91,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         PowerScheduler.shared.stop()
         GuardEngine.shared.stop()
         AppUsageTracker.shared.stop()
+        EnergyUsageTracker.shared.stop()
     }
 
     /// Keep running in the menu bar after the window closes.
@@ -114,6 +115,7 @@ enum Services {
         FrontAppTracker.start()
         GuardEngine.shared.start()
         AppUsageTracker.shared.start()
+        EnergyUsageTracker.shared.start()
         CleanerScheduler.shared.start()
         StatsMenuBarController.shared.start()
         AppIconCatalog.startAll()

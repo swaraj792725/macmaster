@@ -13,6 +13,7 @@ enum AppSearchIndex {
         + updatesEntries + soundEntries + captureEntries + commandBarEntries + diskMapEntries + portsEntries
         + timerEntries + notesEntries + teleprompterEntries + privacyGuardEntries + dictationEntries
         + windowExtrasEntries + clipboardExtrasEntries + devToolsEntries + guardEntries
+        + batteryInsightEntries
 
     // MARK: Clean & Optimize
 
@@ -275,6 +276,15 @@ enum AppSearchIndex {
         SearchEntry(.permissions, "Show menu bar icon", "status item tray", tab: appSettingsTab),
         SearchEntry(.permissions, "Sample interval", "refresh rate monitoring cpu", tab: appSettingsTab),
         SearchEntry(.permissions, "MacMaster settings", "preferences app settings window", tab: appSettingsTab),
+    ]
+
+    // MARK: Battery insights
+
+    private static let batteryInsightEntries: [SearchEntry] = [
+        SearchEntry(.battery, crumb: "Time on battery", "Time on battery today", "unplugged since unplugged drain per hour longest stretch"),
+        SearchEntry(.battery, crumb: "Time on battery", "Battery forecast", "reach 20% around full charge lasts hours"),
+        SearchEntry(.battery, crumb: "Time on battery", "Time above 90% this week", "charge habit charge limit"),
+        SearchEntry(.battery, crumb: "Energy users", "Biggest energy users this week", "apps battery drain cpu helper processes today 7 days"),
     ]
 }
 
