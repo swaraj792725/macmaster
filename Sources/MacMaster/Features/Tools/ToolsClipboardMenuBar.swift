@@ -20,6 +20,7 @@ final class ToolsClipboardMenuBar: NSObject, NSPopoverDelegate {
         let show = ToolsClipboard.shared.showInMenuBar
         if show, item == nil {
             let it = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            it.autosaveName = "MacMaster.clipboard"
             if let b = it.button {
                 let img = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Clipboard history")
                 img?.isTemplate = true

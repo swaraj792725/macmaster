@@ -140,7 +140,9 @@ final class ToolsKeepAwake {
     // MARK: Timer
 
     private func startTimer() {
-        timer?.invalidate()
+        timer?.invalidate(); timer = nil
+        // An open-ended session has nothing to count down or watch; don't wake the CPU every second for it.
+        guard endDate != nil || watchedBundleID != nil else { return }
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }

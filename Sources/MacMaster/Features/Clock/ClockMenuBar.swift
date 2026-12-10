@@ -25,6 +25,7 @@ final class ClockMenuBar: NSObject, NSPopoverDelegate {
         if ClockSettings.shared.showInMenuBar && !AppleItemRedirect.shared.replacesClockIcon {
             if item == nil {
                 let it = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+                it.autosaveName = "MacMaster.clock"
                 if let b = it.button {
                     b.font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
                     b.imagePosition = .noImage
