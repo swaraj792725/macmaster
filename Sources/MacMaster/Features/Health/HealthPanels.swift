@@ -110,7 +110,7 @@ struct HealthActivityCard: View {
             } else {
                 ForEach(monitor.sleepBlockers) { b in
                     HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "moon.zzz.fill").foregroundStyle(.indigo).frame(width: 18)
+                        Image(systemName: "moon.zzz.fill").foregroundStyle(.secondary).frame(width: 18)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(b.app).font(.callout.weight(.medium))
                             Text("\(HealthAssertions.describe(b.type)) · \(b.reason)")

@@ -1,13 +1,14 @@
 import SwiftUI
 
 enum ToolsTool: String, CaseIterable, Identifiable {
-    case largeFiles, duplicates, diskMap, startup, keepAwake, quickActions, clipboard
+    case largeFiles, tidy, duplicates, diskMap, startup, keepAwake, quickActions, clipboard
     case timer, notes, teleprompter, dictation, privacyGuard, ports, systemInfo
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .largeFiles: "Large & Old Files"
+        case .tidy: "Old Downloads & Screenshots"
         case .duplicates: "Duplicate Finder"
         case .startup: "Startup Manager"
         case .keepAwake: "Keep Awake"
@@ -27,6 +28,7 @@ enum ToolsTool: String, CaseIterable, Identifiable {
     var blurb: String {
         switch self {
         case .largeFiles: "Find the biggest and oldest files taking up space and clear them out."
+        case .tidy: "Review downloads older than 30 days and old screenshots, then move what you pick to the Trash."
         case .duplicates: "Spot identical files by content and keep just one copy."
         case .startup: "See and control login items, launch agents and daemons."
         case .keepAwake: "Prevent your Mac from sleeping, for a while or while an app runs."
@@ -46,6 +48,7 @@ enum ToolsTool: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .largeFiles: "externaldrive.badge.minus"
+        case .tidy: "tray.full"
         case .duplicates: "square.on.square"
         case .startup: "power.circle"
         case .keepAwake: "cup.and.saucer.fill"
@@ -65,6 +68,7 @@ enum ToolsTool: String, CaseIterable, Identifiable {
     var colors: [Color] {
         switch self {
         case .largeFiles: [Color(hex: 0x60A5FA), Color(hex: 0x2563EB)]
+        case .tidy: [Color(hex: 0x94A3B8), Color(hex: 0x475569)]
         case .duplicates: [Color(hex: 0xC084FC), Color(hex: 0x7C3AED)]
         case .startup: [Color(hex: 0xF87171), Color(hex: 0xDC2626)]
         case .keepAwake: [Color(hex: 0xFBBF24), Color(hex: 0xF97316)]
@@ -105,7 +109,7 @@ struct ToolsView: View {
 
     private var grid: some View {
         Page {
-            PageHeader(title: "Tools", subtitle: "Power tools that make your Mac more interesting",
+            PageHeader(title: "Toolbox", subtitle: "Small helpers: find big files, manage startup items, keep your Mac awake and more",
                        symbol: "wrench.and.screwdriver.fill", colors: Theme.Palette.tools)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 250, maximum: 380), spacing: Theme.spacing)], spacing: Theme.spacing) {
                 ForEach(ToolsTool.allCases) { tool in
@@ -127,11 +131,11 @@ struct ToolsView: View {
     private func detail(_ tool: ToolsTool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                Button { selected = nil } label: { Label("Tools", systemImage: "chevron.left") }
+                Button { selected = nil } label: { Label("Toolbox", systemImage: "chevron.left") }
                     .buttonStyle(.borderless)
                 Divider().frame(height: 20)
                 IconTile(symbol: tool.symbol, colors: tool.colors, size: 30)
-                Text(tool.title).font(.system(size: 20, weight: .bold))
+                Text(tool.title).font(.system(size: 16, weight: .semibold))
                 Spacer()
             }
             .padding(.horizontal, Theme.pagePadding).padding(.vertical, 12)
@@ -139,6 +143,7 @@ struct ToolsView: View {
             Group {
                 switch tool {
                 case .largeFiles: ToolsLargeFilesView()
+                case .tidy: ToolsTidyView()
                 case .duplicates: ToolsDuplicatesView()
                 case .startup: ToolsStartupView()
                 case .keepAwake: ToolsKeepAwakeView()
@@ -169,16 +174,16 @@ private struct ToolsCard: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    IconTile(symbol: tool.symbol, colors: tool.colors, size: 46)
+                    IconTile(symbol: tool.symbol, colors: tool.colors, size: 30)
                     Spacer()
-                    if let badge { StatusPill(text: badge, color: .green) }
+                    if let badge { StatusPill(text: badge, color: Theme.good) }
                 }
-                Text(tool.title).font(.system(size: 16, weight: .semibold))
-                Text(tool.blurb).font(.callout).foregroundStyle(.secondary)
+                Text(tool.title).font(.system(size: 13, weight: .semibold))
+                Text(tool.blurb).font(.caption).foregroundStyle(.secondary)
                     .lineLimit(3).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
             .card()
             .overlay(alignment: .topTrailing) {
                 Image(systemName: "chevron.right")

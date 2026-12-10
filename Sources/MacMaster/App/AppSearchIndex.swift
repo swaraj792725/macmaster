@@ -230,6 +230,10 @@ enum AppSearchIndex {
 
     private static let utilities: [SearchEntry] = [
         SearchEntry(.tools, crumb: "Large & Old Files", "Large & Old Files", "biggest oldest files space", tab: "largeFiles"),
+        // MARK: New in v0.6 (contiguous block)
+        SearchEntry(.tools, crumb: "Old Downloads & Screenshots", "Old Downloads & Screenshots", "downloads older than 30 days screenshots screen recordings desktop tidy clean up", tab: "tidy"),
+        SearchEntry(.tools, crumb: "Startup Manager", "Startup impact", "heavy login items memory cpu slow startup login items settings", tab: "startup"),
+        SearchEntry(.dashboard, crumb: "Dashboard", "Restart suggestion", "restart needed uptime swap reboot"),
         SearchEntry(.tools, crumb: "Duplicate Finder", "Duplicate Finder", "identical files copies", tab: "duplicates"),
         SearchEntry(.tools, crumb: "Startup Manager", "Startup Manager", "login items launch agents daemons", tab: "startup"),
         SearchEntry(.tools, crumb: "Keep Awake", "Keep Awake", "prevent sleep caffeinate amphetamine timer", tab: "keepAwake"),
