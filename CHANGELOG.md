@@ -10,6 +10,9 @@ then `### Group` headings with `- ` bullets.
 - **Performance Guard.** Keeps your Mac from lagging and heating up. When the Mac gets warm or the CPU stays maxed out, heavy background apps are slowed (lower priority first, short pauses only when it is really hot) and put back as soon as things calm down or you switch to them. The app you are using, music, calls, full-screen apps and system processes are never touched. Off, Balanced or Cool & Quiet, with a never-slow list and an activity log.
 - **Cleaner: System Data.** Shows what fills the "System Data" bucket in macOS Storage, largest first, and cleans the safe parts: app and browser caches, logs, temp files, Xcode and developer caches, QuickLook thumbnails. Backups, installers, simulators and Docker data are listed for review; things macOS manages are shown as info only.
 
+- **Bluetooth device batteries.** AirPods (left, right, case), Magic Mouse, Keyboard and Trackpad levels on the Battery page and in the battery menu, with a one-time alert at 15%.
+- **App Usage.** System Stats shows how long you used each app today and over the last 7 days. Stored only on this Mac.
+
 ### Changed
 - New calm look: neutral colors with one accent, color only where it means something (good, warning, problem), smaller text and icons, flat tiles and a simpler menu bar panel.
 
@@ -17,6 +20,10 @@ then `### Group` headings with `- ` bullets.
 - The Wi-Fi switch now really turns Wi-Fi on and off, waits for macOS to confirm, and shows a clear message if it can't. The tile no longer flips back while switching.
 - No more double Wi-Fi and battery icons in the menu bar: MacMaster hides its own while macOS shows one. "Show both" brings it back.
 - Battery health ring turned red at high health.
+- Wi-Fi and battery icons vanished when macOS had hidden its own: MacMaster read an outdated setting and hid its icons too. It now checks the real menu bar.
+- MacMaster's main, Clock and Clipboard icons no longer swap places when another icon appears.
+- The Drop Shelf icon now goes away when Drop Shelf is turned off.
+- Keep Awake no longer wakes the CPU every second when it has no time limit.
 
 ## [0.5.1] - 2026-10-25
 
