@@ -15,20 +15,48 @@ enum AppleMenuExtras {
     static let allowDuplicatesKey = "mm.menubar.allowDuplicates"
     static var allowDuplicates: Bool { UserDefaults.standard.bool(forKey: allowDuplicatesKey) }
 
-    private static var cache: [Item: (value: Bool, at: Date)] = [:]
+    /// What the last Accessibility scan of the menu bar saw. nil = no scan yet or Accessibility not granted.
+    private static var seenOnScreen: [Item: Bool] = [:]
+    private static var scanning = false
 
-    /// True when Control Center's preferences say this icon is in the menu bar. Cached for a few seconds
-    /// because menu bar code asks on every refresh. Main thread only.
+    /// True only when we are sure macOS shows this icon. The on-screen scan wins; preferences are a fallback.
+    /// When unsure, answers false so MacMaster keeps its own icon (two icons beat none). Main thread only.
     static func isVisible(_ item: Item) -> Bool {
-        if let c = cache[item], Date().timeIntervalSince(c.at) < 4 { return c.value }
+        if let v = seenOnScreen[item] { return v }
+        return prefsSayVisible(item)
+    }
+
+    /// Control Center keeps two records: "NSStatusItem VisibleCC <item>" (often stale on macOS 26+) and a
+    /// per-host flag word where 8 means "don't show in menu bar". Visible only when neither says hidden.
+    private static func prefsSayVisible(_ item: Item) -> Bool {
         let domain = "com.apple.controlcenter" as CFString
-        CFPreferencesAppSynchronize(domain)
-        var shown = false
-        for key in ["NSStatusItem VisibleCC \(item.rawValue)", "NSStatusItem Visible \(item.rawValue)"] {
-            if let v = CFPreferencesCopyAppValue(key as CFString, domain) as? Bool { shown = v; break }
+        CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesCurrentHost)
+        if let flags = CFPreferencesCopyValue(item.rawValue as CFString, domain, kCFPreferencesCurrentUser,
+                                              kCFPreferencesCurrentHost) as? Int, flags & 8 != 0 {
+            return false
         }
-        cache[item] = (shown, Date())
-        return shown
+        CFPreferencesAppSynchronize(domain)
+        for key in ["NSStatusItem VisibleCC \(item.rawValue)", "NSStatusItem Visible \(item.rawValue)"] {
+            if let v = CFPreferencesCopyAppValue(key as CFString, domain) as? Bool { return v }
+        }
+        return false
+    }
+
+    /// Looks at the real menu bar (Accessibility) off the main thread and updates `seenOnScreen`.
+    private static func scan(_ done: @escaping @MainActor () -> Void) {
+        guard !scanning, AXIsProcessTrusted() else { return }
+        scanning = true
+        DispatchQueue.global(qos: .utility).async {
+            let ids = AppleMenuScanner.scan(timeout: 0.4).keys.map { $0.lowercased() }
+            DispatchQueue.main.async {
+                scanning = false
+                // An empty result means the scan failed (Control Center's own icon is always there): keep the old answer.
+                guard !ids.isEmpty else { return }
+                seenOnScreen[.wifi] = ids.contains { $0.hasSuffix(".wifi") || $0.contains("airport") }
+                seenOnScreen[.battery] = ids.contains { $0.hasSuffix(".battery") }
+                MainActor.assumeIsolated { done() }
+            }
+        }
     }
 
     private static var watcher: Timer?
@@ -38,19 +66,26 @@ enum AppleMenuExtras {
     static func startWatching(_ onChange: @escaping () -> Void) {
         guard watcher == nil else { return }
         var lastAllow = allowDuplicates
-        let t = Timer(timeInterval: 6, repeats: true) { _ in
+        let check: @MainActor () -> Void = {
             var changed = false
             for item in [Item.wifi, .battery] {
                 let v = isVisible(item)
-                if lastSeen[item] != v { changed = lastSeen[item] != nil; lastSeen[item] = v }
+                if lastSeen[item] != v { changed = true; lastSeen[item] = v }
             }
             if lastAllow != allowDuplicates { lastAllow = allowDuplicates; changed = true }
             if changed { onChange() }
         }
+        for item in [Item.wifi, .battery] { lastSeen[item] = isVisible(item) }
+        let t = Timer(timeInterval: 6, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                check()
+                scan(check)
+            }
+        }
         t.tolerance = 3
         RunLoop.main.add(t, forMode: .common)
         watcher = t
-        for item in [Item.wifi, .battery] { lastSeen[item] = isVisible(item) }
+        scan(check)
     }
 
     /// True when MacMaster should keep its own icon for `item` out of the menu bar.
