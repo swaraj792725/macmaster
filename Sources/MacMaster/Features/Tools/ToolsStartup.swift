@@ -198,6 +198,8 @@ enum ToolsStartupLoader {
 @MainActor
 final class ToolsStartupModel {
     private(set) var items: [ToolsStartupItem] = []
+    /// Memory and CPU of whatever each startup item has running right now (read-only, from `ps`).
+    private(set) var usage: [String: StartupUsage] = [:]
     private(set) var isLoading = false
     private(set) var busy: Set<String> = []
     var search = ""
@@ -226,8 +228,16 @@ final class ToolsStartupModel {
         Task {
             items = await ToolsStartupLoader.load()
             isLoading = false
+            usage = await StartupUsage.measure(items)
         }
     }
+
+    /// Third-party items that are running and heavy, biggest first.
+    var heavy: [(item: ToolsStartupItem, use: StartupUsage)] {
+        items.compactMap { i in usage[i.id].flatMap { $0.isHeavy && i.isThirdParty ? (i, $0) : nil } }
+            .sorted { $0.use.memory > $1.use.memory }
+    }
+    var runningMemory: UInt64 { items.filter(\.isThirdParty).reduce(0) { $0 + (usage[$1.id]?.memory ?? 0) } }
 
     func readLoginItemsAsAdmin() {
         Task {
@@ -371,6 +381,7 @@ struct ToolsStartupView: View {
             }
             .padding(.horizontal, Theme.pagePadding).padding(.vertical, 12)
             Divider()
+            impactBanner
 
             if model.items.isEmpty && model.isLoading {
                 VStack { Spacer(); ProgressView("Reading startup items…"); Spacer() }
@@ -381,7 +392,7 @@ struct ToolsStartupView: View {
                 ScrollView {
                     LazyVStack(spacing: 8) {
                         ForEach(model.filtered) { item in
-                            ToolsStartupRow(item: item, busy: model.busy.contains(item.id),
+                            ToolsStartupRow(item: item, busy: model.busy.contains(item.id), usage: model.usage[item.id],
                                             onToggle: { on in request(item, on) },
                                             onReveal: { model.reveal(item) },
                                             onRemove: { pendingRemove = item })
@@ -410,6 +421,32 @@ struct ToolsStartupView: View {
         }
     }
 
+    /// Plain summary of what startup items cost right now, with a link to the macOS place that controls them.
+    @ViewBuilder private var impactBanner: some View {
+        if !model.usage.isEmpty {
+            let heavy = model.heavy
+            HStack(spacing: 10) {
+                Image(systemName: heavy.isEmpty ? "checkmark.circle" : "gauge.with.dots.needle.67percent")
+                    .foregroundStyle(heavy.isEmpty ? Theme.good : Theme.warn)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(heavy.isEmpty ? "Startup items look light" : "\(heavy.count) startup item\(heavy.count == 1 ? " is" : "s are") using a lot")
+                        .font(.callout.weight(.medium))
+                    Text(heavy.isEmpty
+                         ? "Third-party startup items use \(Fmt.bytes(Int64(model.runningMemory))) of memory right now."
+                         : heavy.prefix(3).map { "\($0.item.name) (\(Fmt.bytes(Int64($0.use.memory))))" }.joined(separator: ", ")
+                           + ". Turn them off in System Settings › Login Items if you don't need them at startup.")
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                }
+                Spacer()
+                Button("Open Login Items") {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!)
+                }.buttonStyle(.mmSecondary)
+            }
+            .padding(.horizontal, Theme.pagePadding).padding(.vertical, 10)
+            Divider()
+        }
+    }
+
     private func request(_ item: ToolsStartupItem, _ on: Bool) {
         if item.needsAdmin { pendingToggle = (item, on) } else { model.setEnabled(item, enabled: on) }
     }
@@ -418,6 +455,7 @@ struct ToolsStartupView: View {
 private struct ToolsStartupRow: View {
     let item: ToolsStartupItem
     let busy: Bool
+    var usage: StartupUsage?
     let onToggle: (Bool) -> Void
     let onReveal: () -> Void
     let onRemove: () -> Void
@@ -428,24 +466,25 @@ private struct ToolsStartupRow: View {
                 if let app = item.appURL ?? appURL {
                     Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable().frame(width: 34, height: 34)
                 } else {
-                    IconTile(symbol: item.kind.symbol, colors: item.isBroken ? [.orange, .red] : ToolsTool.startup.colors, size: 34)
+                    IconTile(symbol: item.kind.symbol, colors: item.isBroken ? Theme.Palette.red : Theme.Palette.neutral, size: 34)
                 }
             }
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(item.name).font(.headline).lineLimit(1)
-                    if item.isBroken { StatusPill(text: "Broken", color: .red) }
-                    else if item.isThirdParty { StatusPill(text: "Third-party", color: .blue) }
-                    else { StatusPill(text: "Apple", color: .gray) }
+                    if item.isBroken { StatusPill(text: "Broken", color: Theme.bad) }
+                    else if usage?.isHeavy == true && item.isThirdParty { StatusPill(text: "Heavy", color: Theme.warn) }
+                    else { Text(item.isThirdParty ? "Third-party" : "Apple").font(.caption).foregroundStyle(.tertiary) }
                 }
                 Text(item.programPath ?? item.label).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 HStack(spacing: 8) {
                     Text(item.kind.title)
                     if item.kind != .loginItem {
-                        Text(item.isLoaded ? "Loaded" : "Not loaded").foregroundStyle(item.isLoaded ? .green : .secondary)
+                        Text(item.isLoaded ? "Loaded" : "Not loaded").foregroundStyle(.secondary)
                         if item.runAtLoad { Text("Runs at login") }
-                        if !item.programExists { Text("Program missing").foregroundStyle(.red) }
+                        if !item.programExists { Text("Program missing").foregroundStyle(Theme.bad) }
                     }
+                    if let u = usage { Text("Running now: \(Fmt.bytes(Int64(u.memory))) · \(String(format: "%.0f", u.cpu))% CPU").foregroundStyle(.secondary) }
                 }
                 .font(.caption2).foregroundStyle(.tertiary)
             }
@@ -458,7 +497,7 @@ private struct ToolsStartupRow: View {
                 Toggle("", isOn: Binding(get: { item.isActive }, set: { onToggle($0) }))
                     .toggleStyle(.switch).labelsHidden().disabled(busy || item.isApple)
             } else {
-                StatusPill(text: item.enabledInBTM ? "On" : "Off", color: item.enabledInBTM ? .green : .gray)
+                StatusPill(text: item.enabledInBTM ? "On" : "Off", color: item.enabledInBTM ? Theme.good : .gray)
             }
         }
         .padding(10)
@@ -468,5 +507,43 @@ private struct ToolsStartupRow: View {
     private var appURL: URL? {
         guard let p = item.programPath, let r = p.range(of: ".app") else { return nil }
         return URL(fileURLWithPath: String(p[..<r.upperBound]))
+    }
+}
+
+
+// MARK: - Startup impact
+
+/// What one startup item costs while it is running. Read-only: nothing here starts, stops or changes an item.
+struct StartupUsage: Sendable {
+    var memory: UInt64 = 0   // bytes (resident)
+    var cpu: Double = 0      // percent of one core
+    var isHeavy: Bool { memory > 400 << 20 || cpu > 25 }
+
+    /// One `ps` call, matched to items by executable path (app bundle path for login items).
+    static func measure(_ items: [ToolsStartupItem]) async -> [String: StartupUsage] {
+        await Task.detached(priority: .utility) {
+            let out = Shell.run("/bin/ps", ["-axo", "rss=,pcpu=,comm="], timeout: 10).stdout
+            var procs: [(rss: UInt64, cpu: Double, path: String)] = []
+            for line in out.split(separator: "\n") {
+                let parts = line.split(separator: " ", maxSplits: 2, omittingEmptySubsequences: true)
+                guard parts.count == 3, let rss = UInt64(parts[0]), let cpu = Double(parts[1]) else { continue }
+                procs.append((rss * 1024, cpu, String(parts[2])))
+            }
+            var result: [String: StartupUsage] = [:]
+            for item in items {
+                var roots: [String] = []
+                if let a = item.appURL?.path { roots.append(a + "/") }
+                if let p = item.programPath {
+                    if let r = p.range(of: ".app/") { roots.append(String(p[..<r.upperBound])) } else { roots.append(p) }
+                }
+                guard !roots.isEmpty else { continue }
+                var u = StartupUsage()
+                for p in procs where roots.contains(where: { p.path == $0 || p.path.hasPrefix($0) }) {
+                    u.memory += p.rss; u.cpu += p.cpu
+                }
+                if u.memory > 0 { result[item.id] = u }
+            }
+            return result
+        }.value
     }
 }

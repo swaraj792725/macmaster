@@ -8,10 +8,10 @@ struct BatteryView: View {
     var body: some View {
         let r = monitor.reading
         Page {
-            PageHeader(title: "Battery", subtitle: r.deviceName.map { "\($0) · health, power and charging insights" } ?? "Health, power and charging insights",
+            PageHeader(title: "Battery", subtitle: r.deviceName.map { "\($0) · health, charging and what drains it" } ?? "Health, charging and what drains it",
                        symbol: "battery.100.bolt", colors: Theme.Palette.battery) {
                 if r.isPresent {
-                    StatusPill(text: BatteryFormat.headline(r), color: r.isCharging ? .green : (r.isPluggedIn ? .blue : BatteryPalette.level(r.percent)))
+                    StatusPill(text: BatteryFormat.headline(r), color: r.isCharging ? Theme.good : (r.isPluggedIn ? .gray : BatteryPalette.level(r.percent)))
                 }
             }
 
@@ -64,10 +64,10 @@ private struct BatteryHeroCard: View {
                         StatusPill(text: Fmt.temperature(t), color: BatteryPalette.temperature(t))
                     }
                     if r.isPluggedIn, let w = r.adapterWatts {
-                        StatusPill(text: "\(w) W adapter", color: .blue)
+                        StatusPill(text: "\(w) W adapter", color: .gray)
                     }
                     if r.optimizedCharging == true {
-                        StatusPill(text: "Optimized charging", color: .green)
+                        StatusPill(text: "Optimized charging", color: Theme.good)
                     }
                     StatusPill(text: Fmt.count(r.cycleCount, "cycle"), color: .gray)
                 }

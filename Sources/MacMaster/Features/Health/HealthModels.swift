@@ -17,9 +17,9 @@ enum HealthSeverity: Int, Codable, Comparable, CaseIterable {
 
     var color: Color {
         switch self {
-        case .info: Color(hex: 0x60A5FA)
-        case .warning: Color(hex: 0xF59E0B)
-        case .critical: Color(hex: 0xEF4444)
+        case .info: Color.gray
+        case .warning: Theme.warn
+        case .critical: Theme.bad
         }
     }
 

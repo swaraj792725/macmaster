@@ -9,7 +9,7 @@ struct HealthView: View {
                     PageJump("health.activity", "Activity"), PageJump("health.log", "Event log"),
                     PageJump("health.settings", "Settings")]) {
             PageHeader(title: "Health",
-                       subtitle: "An always-on watchdog that spots bad patterns on your Mac",
+                       subtitle: "Watches your Mac in the background and tells you when something is wrong",
                        symbol: "waveform.path.ecg",
                        colors: Theme.Palette.health)
 
