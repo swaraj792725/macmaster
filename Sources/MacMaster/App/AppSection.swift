@@ -6,7 +6,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     case optimizer, cleaner, uninstaller, updates
     case stats, health, `guard`, battery, power, wifi, sound
     case mouse, keyboard, windows, tiling
-    case menubar, controlcenter, clock
+    case appicons, menubar, controlcenter, clock
     case commandbar, capture, tools, shelf
     case permissions
 
@@ -31,11 +31,12 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .keyboard: "Keyboard"
         case .windows: "Window Switcher"
         case .tiling: "Window Tiling"
-        case .menubar: "Menu Bar Icons"
+        case .appicons: "MacMaster Icons"
+        case .menubar: "Menu Bar Hiding"
         case .tools: "Toolbox"
         case .shelf: "Drop Shelf"
         case .wifi: "Wi-Fi"
-        case .controlcenter: "Control Center & Clock"
+        case .controlcenter: "Apple's Menu Bar Icons"
         case .clock: "Clock"
         case .permissions: "Permissions"
         }
@@ -60,6 +61,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .keyboard: "keyboard.fill"
         case .windows: "macwindow.on.rectangle"
         case .tiling: SymbolKit.firstAvailable(["rectangle.split.2x2.fill", "square.split.2x2.fill"])
+        case .appicons: "menubar.arrow.up.rectangle"
         case .menubar: "menubar.rectangle"
         case .tools: "wrench.and.screwdriver.fill"
         case .shelf: "tray.and.arrow.down.fill"
@@ -90,12 +92,13 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .keyboard: "Hyper key, app shortcuts, hot corners"
         case .windows: "⌘Tab with window previews, Dock previews"
         case .tiling: "Snap windows to edges, layouts, shortcuts"
-        case .menubar: "Hide, collapse and arrange menu bar icons"
+        case .appicons: "Choose which icons MacMaster shows in the menu bar"
+        case .menubar: "Hide and arrange other apps' menu bar icons"
         case .tools: "Large files, duplicates, startup items"
         case .shelf: "Park files while you drag, then drop them anywhere"
         case .wifi: "Signal, speed, addresses and nearby networks"
-        case .controlcenter: "Apple's Control Center and clock icons"
-        case .clock: "Menu bar clock, calendar, world time and time zone"
+        case .controlcenter: "Replace or hide Apple's own Control Center, Wi-Fi and clock icons"
+        case .clock: "MacMaster's own clock: calendar, world time and time zone"
         case .permissions: "What MacMaster can access, and why"
         }
     }
@@ -119,6 +122,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .keyboard: Theme.Palette.blue
         case .windows: Theme.Palette.windows
         case .tiling: Theme.Palette.mint
+        case .appicons: Theme.Palette.indigo
         case .menubar: Theme.Palette.indigo
         case .tools: Theme.Palette.tools
         case .shelf: Theme.Palette.mint
@@ -135,7 +139,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .optimizer, .cleaner, .uninstaller, .updates: .clean
         case .stats, .health, .guard, .battery, .power, .wifi, .sound: .monitor
         case .mouse, .keyboard, .windows, .tiling: .input
-        case .menubar, .controlcenter, .clock: .menubar
+        case .appicons, .menubar, .controlcenter, .clock: .menubar
         case .commandbar, .capture, .tools, .shelf: .utilities
         case .permissions: .setup
         }
@@ -161,6 +165,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .keyboard: KeyboardView()
         case .windows: WindowPreviewView()
         case .tiling: TilingView()
+        case .appicons: AppIconsView()
         case .menubar: MenuBarManagerView()
         case .tools: ToolsView()
         case .shelf: DropShelfView()
@@ -196,7 +201,7 @@ enum AppGroup: String, CaseIterable, Identifiable {
         case .clean: "Free space and speed things up"
         case .monitor: "Live stats, health, battery and network"
         case .input: "Mouse, keyboard and window management"
-        case .menubar: "Icons, Control Center and the clock"
+        case .menubar: "Your icons, hiding others, Apple's icons and the clock"
         case .utilities: "Handy extras"
         case .setup: "Access MacMaster needs"
         }

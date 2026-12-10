@@ -116,6 +116,7 @@ enum Services {
         AppUsageTracker.shared.start()
         CleanerScheduler.shared.start()
         StatsMenuBarController.shared.start()
+        AppIconCatalog.startAll()
         MouseEngine.shared.start()
         WindowPreviewController.shared.start()
         ToolsClipboard.shared.start()

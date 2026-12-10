@@ -183,6 +183,18 @@ enum AppSearchIndex {
     // MARK: Menu Bar (page-level targets: pages owned elsewhere)
 
     private static let menuBar: [SearchEntry] = [
+        SearchEntry(.appicons, crumb: "Help", "Menu bar full or icon missing", "notch hidden can't see icon", anchor: "icons.help"),
+        SearchEntry(.appicons, crumb: "MacMaster", "MacMaster icon", "main menu bar icon panel", anchor: "icons.main"),
+        SearchEntry(.appicons, crumb: "MacMaster", "Hiding chevron icon", "menu bar hiding toggle", anchor: "icons.hider"),
+        SearchEntry(.appicons, crumb: "System", "CPU, memory, GPU, disk, network, sensors icons", "stats menu bar icons graph", anchor: "icons.system"),
+        SearchEntry(.appicons, crumb: "System", "Wi-Fi icon", "wifi menu bar show anyway duplicate", anchor: "icons.wifi"),
+        SearchEntry(.appicons, crumb: "System", "Battery icon", "battery menu bar show anyway duplicate", anchor: "icons.stats.battery"),
+        SearchEntry(.appicons, crumb: "Tools", "Clock, Sound, Timer, Clipboard, Drop Shelf, Capture icons", "tools menu bar icons", anchor: "icons.tools"),
+        SearchEntry(.appicons, crumb: "Tools", "Keep Awake icon", "cup caffeine stay awake menu bar", anchor: "icons.keepAwake"),
+        SearchEntry(.appicons, crumb: "Tools", "Quick Actions icon", "bolt lock screen saver sleep displays empty trash eject dark mode menu", anchor: "icons.quickActions"),
+        SearchEntry(.appicons, crumb: "Tools", "Device Batteries icon", "airpods bluetooth battery menu bar mouse keyboard", anchor: "icons.devices"),
+        SearchEntry(.appicons, crumb: "Status", "Privacy indicator icon", "camera microphone eye menu bar", anchor: "icons.privacy"),
+        SearchEntry(.appicons, crumb: "Status", "Performance Guard icon", "shield slowed apps menu bar", anchor: "icons.guard"),
         SearchEntry(.menubar, crumb: "Behaviour", "Auto-rehide", "hide icons again after seconds"),
         SearchEntry(.menubar, crumb: "Behaviour", "Menu bar manager shortcut", "global shortcut hotkey toggle hidden icons"),
         SearchEntry(.menubar, crumb: "Dropdown", "Include macOS items", "apple items dropdown"),

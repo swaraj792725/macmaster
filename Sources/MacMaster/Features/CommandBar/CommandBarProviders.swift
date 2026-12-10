@@ -482,7 +482,7 @@ final class CommandBarProviders {
         }
     }
 
-    private static func emptyTrash() {
+    static func emptyTrash() {
         DispatchQueue.global(qos: .userInitiated).async {
             var error: NSDictionary?
             _ = NSAppleScript(source: "tell application \"Finder\" to empty trash")?.executeAndReturnError(&error)

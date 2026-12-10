@@ -235,6 +235,8 @@ private struct LauncherStatus {
             return onOff("mm.mouse.enabled") ?? fallback
         case .shelf:
             return onOff("mm.shelf.enabled") ?? fallback
+        case .appicons:
+            return fallback
         case .menubar:
             return onOff("mm.menubarmgr.enabled") ?? fallback
         case .controlcenter:

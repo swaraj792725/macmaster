@@ -239,9 +239,10 @@ extension AppSection {
         case .tiling: "snap windows layouts halves thirds maximize rectangle magnet"
         case .tools: "large files duplicates startup login items keep awake clipboard system info"
         case .shelf: "dropover drag drop files temporary"
+        case .appicons: "menu bar icons show hide switch on off notch full keep awake devices battery guard quick actions macmaster icons"
         case .menubar: "hide icons bartender collapse arrange notch dropdown spacing"
         case .wifi: "signal speed ip address ssid network"
-        case .controlcenter: "apple control center clock redirect menu bar icons"
+        case .controlcenter: "apple control center clock redirect hide apple icons wifi battery"
         case .clock: "time date calendar world clock time zone format"
         case .permissions: "accessibility screen recording privacy access"
         }
