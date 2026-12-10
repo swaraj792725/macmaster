@@ -23,6 +23,7 @@ final class MainStatusItem: NSObject, NSPopoverDelegate {
             && !AppleItemRedirect.shared.replacesControlCenterIcon
         if show, item == nil {
             let it = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            it.autosaveName = "MacMaster.main"
             if let button = it.button { MenuBarIconUpdater.shared.attach(to: button, statusItem: it) }
             it.button?.target = self
             it.button?.action = #selector(buttonClicked)

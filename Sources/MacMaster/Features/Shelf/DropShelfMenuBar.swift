@@ -31,7 +31,7 @@ final class DropShelfMenuBar: NSObject, NSPopoverDelegate {
 
     /// Creates or removes the status item to match the setting. Idempotent.
     func update() {
-        if DropShelfSettings.shared.showInMenuBar {
+        if DropShelfSettings.shared.enabled && DropShelfSettings.shared.showInMenuBar {
             if item == nil {
                 let it = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
                 it.autosaveName = "MacMaster.shelf"

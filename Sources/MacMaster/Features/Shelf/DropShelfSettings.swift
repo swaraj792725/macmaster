@@ -20,7 +20,7 @@ enum DropShelfEdge: String, CaseIterable, Identifiable {
 final class DropShelfSettings {
     static let shared = DropShelfSettings()
 
-    var enabled: Bool { didSet { save(enabled, Keys.enabled) } }
+    var enabled: Bool { didSet { save(enabled, Keys.enabled); DropShelfMenuBar.shared.update() } }
     var shakeToOpen: Bool { didSet { save(shakeToOpen, Keys.shake) } }
     var edge: DropShelfEdge { didSet { save(edge.rawValue, Keys.edge) } }
     var autoCloseWhenEmpty: Bool { didSet { save(autoCloseWhenEmpty, Keys.autoClose) } }
