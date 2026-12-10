@@ -215,7 +215,7 @@ struct AppUpdatesView: View {
     private var upToDate: some View {
         VStack(spacing: 12) {
             ZStack {
-                Circle().fill(LinearGradient(colors: Theme.Palette.green, startPoint: .top, endPoint: .bottom))
+                Circle().fill(LinearGradient(colors: Theme.Palette.gray, startPoint: .top, endPoint: .bottom))
                     .frame(width: 72, height: 72)
                     .shadow(color: Theme.Palette.green[1].opacity(0.35), radius: 12, y: 5)
                 Image(systemName: "checkmark").font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
@@ -307,7 +307,7 @@ struct AppUpdatesView: View {
                 Toggle("", isOn: $autoCheck).labelsHidden().toggleStyle(.switch)
             }.searchAnchor("updates.auto")
             SettingsRow(title: "Notify when updates appear", subtitle: "Once per new version", symbol: "bell.badge.fill",
-                        colors: Theme.Palette.red) {
+                        colors: Theme.Palette.gray) {
                 Toggle("", isOn: $notify).labelsHidden().toggleStyle(.switch)
             }.searchAnchor("updates.notify")
             SettingsRow(title: "Include beta updates", subtitle: "Sparkle apps that publish a separate beta channel", symbol: "flask.fill",
@@ -384,7 +384,7 @@ private struct UpdateRow: View {
                 if update.path != nil {
                     AppIconView(path: update.path, size: 40)
                 } else {
-                    IconTile(symbol: "shippingbox.fill", colors: Theme.Palette.orange, size: 40)
+                    IconTile(symbol: "shippingbox.fill", colors: Theme.Palette.gray, size: 40)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {

@@ -305,7 +305,7 @@ struct ToolsClipboardView: View {
                 GroupedSection("Cleanup", symbol: "clock.arrow.circlepath",
                                footer: "History is kept in memory only. Closing MacMaster clears everything except pinned items.") {
                     SettingsRow(title: "Remove old items", subtitle: "Unpinned items older than this are deleted.", symbol: "calendar.badge.clock",
-                                colors: Theme.Palette.orange) {
+                                colors: Theme.Palette.gray) {
                         Picker("", selection: $clip.expireDays) {
                             ForEach(ToolsClipboard.expiryOptions, id: \.days) { Text($0.label).tag($0.days) }
                         }
@@ -329,11 +329,11 @@ struct ToolsClipboardView: View {
             GroupedSection("Privacy", symbol: "hand.raised.fill",
                            footer: "Copies from these apps are never recorded, and the clipboard can be wiped after a secret is copied.") {
                 SettingsRow(title: "Skip passwords and secrets", subtitle: "Ignores items that password managers and other apps mark as concealed or temporary.",
-                            symbol: "key.fill", colors: Theme.Palette.red) {
+                            symbol: "key.fill", colors: Theme.Palette.gray) {
                     Toggle("", isOn: $clip.skipSensitive).labelsHidden().toggleStyle(.switch)
                 }
                 SettingsRow(title: "Clear a copied secret", subtitle: "Wipes the clipboard after copying from a password manager or an ignored app.",
-                            symbol: "timer", colors: Theme.Palette.orange) {
+                            symbol: "timer", colors: Theme.Palette.gray) {
                     Picker("", selection: $clip.autoClearSeconds) {
                         ForEach(ToolsClipboard.autoClearOptions, id: \.seconds) { Text($0.label).tag($0.seconds) }
                     }
@@ -395,7 +395,7 @@ struct ToolsClipboardView: View {
                 SettingsRow(title: "Clean tracking from copied links", subtitle: clip.cleanLinks
                             ? "Cleaned \(clip.cleanedCount) link\(clip.cleanedCount == 1 ? "" : "s") so far. Removes utm_*, fbclid, gclid and similar from copied web links."
                             : "Removes utm_*, fbclid, gclid and similar from copied web links. Needs recording on.",
-                            symbol: "link.badge.plus", colors: Theme.Palette.green) {
+                            symbol: "link.badge.plus", colors: Theme.Palette.gray) {
                     Toggle("", isOn: $clip.cleanLinks).labelsHidden().toggleStyle(.switch)
                 }
             }

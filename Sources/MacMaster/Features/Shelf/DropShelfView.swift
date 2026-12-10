@@ -44,7 +44,7 @@ struct DropShelfView: View {
 
             GroupedSection("Behavior") {
                 SettingsRow(title: "Close when empty", subtitle: "Hide the shelf after the last item is dragged out",
-                            symbol: "eye.slash.fill", colors: Theme.Palette.orange) {
+                            symbol: "eye.slash.fill", colors: Theme.Palette.gray) {
                     Toggle("", isOn: $settings.autoCloseWhenEmpty).labelsHidden().toggleStyle(.switch)
                 }
             }

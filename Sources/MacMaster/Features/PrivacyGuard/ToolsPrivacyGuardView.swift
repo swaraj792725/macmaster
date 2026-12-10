@@ -132,7 +132,7 @@ struct ToolsPrivacyGuardView: View {
                     sliderRow("Lock after", value: $lockDelay, range: 10...600, step: 5, unit: "s")
                 }
             }
-            SettingsRow(title: "Someone looks over your shoulder", subtitle: "Two or more faces at once", symbol: "person.2.fill", colors: Theme.Palette.orange) {
+            SettingsRow(title: "Someone looks over your shoulder", subtitle: "Two or more faces at once", symbol: "person.2.fill", colors: Theme.Palette.gray) {
                 Toggle("", isOn: $shoulder).labelsHidden().toggleStyle(.switch)
             }
             if shoulder {

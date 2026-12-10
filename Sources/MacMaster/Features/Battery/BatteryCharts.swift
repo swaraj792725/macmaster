@@ -3,7 +3,7 @@ import Charts
 
 private let batteryStateScale: KeyValuePairs<String, Color> = [
     "Charging": Color(hex: 0x22C55E),
-    "On battery": Color(hex: 0xF59E0B),
+    "On battery": Color(white: 0.6),
 ]
 
 /// Hour labels for a day of data, weekday labels for longer spans; short enough not to truncate at the edge.

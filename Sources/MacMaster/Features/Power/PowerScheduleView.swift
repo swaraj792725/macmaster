@@ -31,7 +31,7 @@ private struct PowerTimerCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                IconTile(symbol: "timer", colors: Theme.Palette.orange, size: 30)
+                IconTile(symbol: "timer", colors: Theme.Palette.gray, size: 30)
                 Text("Timer").font(.headline)
                 Spacer()
             }
@@ -130,7 +130,7 @@ private struct PowerAutomationsSection: View {
         VStack(alignment: .leading, spacing: 10) {
             if let w = scheduler.warning {
                 HStack(spacing: 12) {
-                    IconTile(symbol: "exclamationmark.triangle.fill", colors: Theme.Palette.orange, size: 34)
+                    IconTile(symbol: "exclamationmark.triangle.fill", colors: Theme.Palette.gray, size: 34)
                     VStack(alignment: .leading, spacing: 2) {
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
                             Text("Mac will \(w.action.progressive) in \(PowerFmt.clock(w.remaining))")
@@ -157,7 +157,7 @@ private struct PowerAutomationsSection: View {
     private var batteryRow: some View {
         SettingsRow(title: "Sleep when battery is low",
                     subtitle: "Only while running on battery.",
-                    symbol: "battery.25percent", colors: Theme.Palette.red) {
+                    symbol: "battery.25percent", colors: Theme.Palette.gray) {
             HStack(spacing: 10) {
                 if scheduler.automations.batteryEnabled {
                     Stepper("\(scheduler.automations.batteryPercent)%", value: $scheduler.automations.batteryPercent, in: 3...50)
@@ -295,7 +295,7 @@ private struct PowerSystemScheduleSection: View {
                         }
                     }
                 }
-                eventEditor(title: "Wake or power on", symbol: "sunrise.fill", colors: Theme.Palette.orange,
+                eventEditor(title: "Wake or power on", symbol: "sunrise.fill", colors: Theme.Palette.gray,
                             enabled: $wakeOn, kind: $wakeKind,
                             kinds: [("wakeorpoweron", "Wake or power on"), ("wake", "Wake only"), ("poweron", "Power on only")],
                             days: $wakeDays, time: $wakeTime)

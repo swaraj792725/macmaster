@@ -35,7 +35,7 @@ struct ControlCenterView: View {
             }
             SettingsRow(title: "Apple's clock opens MacMaster's Clock",
                         subtitle: foundLine(redirect.foundClock, enabled: settings.redirectClock),
-                        symbol: "clock.fill", colors: Theme.Palette.orange) {
+                        symbol: "clock.fill", colors: Theme.Palette.gray) {
                 Toggle("", isOn: $settings.redirectClock).toggleStyle(.switch).labelsHidden()
             }
             if settings.redirectControlCenter || settings.redirectClock {

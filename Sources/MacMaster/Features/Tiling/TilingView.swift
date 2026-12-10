@@ -70,7 +70,7 @@ struct TilingView: View {
 
     private var nativeNotice: some View {
         HStack(spacing: 12) {
-            IconTile(symbol: "exclamationmark.triangle.fill", colors: Theme.Palette.orange, size: 36)
+            IconTile(symbol: "exclamationmark.triangle.fill", colors: Theme.Palette.gray, size: 36)
             VStack(alignment: .leading, spacing: 2) {
                 Text("macOS tiling is also on").font(.headline)
                 Text("Dragging to an edge would be snapped twice. Turn off macOS's own edge tiling, or keep it and disable drag-to-snap here.")
@@ -229,7 +229,7 @@ struct TilingView: View {
         return GroupedSection("Modifier Drag", symbol: "hand.draw.fill",
                               footer: "Hold \(mod.shortTitle) and left-drag anywhere in a window to move it. Right-drag to resize from the nearest corner. The clicks are only intercepted while the modifiers are held.") {
             SettingsRow(title: "Move and resize with a modifier", subtitle: "Linux-style window dragging",
-                        symbol: "hand.draw.fill", colors: Theme.Palette.orange) {
+                        symbol: "hand.draw.fill", colors: Theme.Palette.gray) {
                 Toggle("", isOn: $modDrag).toggleStyle(.switch).labelsHidden()
             }
             if modDrag {
@@ -267,7 +267,7 @@ struct TilingView: View {
                 Toggle("", isOn: $titleDoubleClick).toggleStyle(.switch).labelsHidden()
             }
             SettingsRow(title: "Tile all windows", subtitle: "Arrange the visible windows on this screen in a grid",
-                        symbol: "square.grid.2x2.fill", colors: Theme.Palette.green) {
+                        symbol: "square.grid.2x2.fill", colors: Theme.Palette.gray) {
                 Button("Tile All") { engine.tileAll() }.buttonStyle(.mmPrimary)
             }
         }

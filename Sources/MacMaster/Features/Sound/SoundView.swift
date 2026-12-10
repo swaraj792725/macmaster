@@ -122,7 +122,7 @@ private struct SoundSystemOutputRow: View {
     @State private var engine = SoundEngine.shared
     var body: some View {
         SettingsRow(title: "Alerts and system sounds", subtitle: "Where alert sounds, notifications and Siri play.",
-                    symbol: "bell.fill", colors: Theme.Palette.orange) {
+                    symbol: "bell.fill", colors: Theme.Palette.gray) {
             Picker("", selection: Binding(get: { engine.defaultSystemOutputID },
                                           set: { id in if let d = engine.outputs.first(where: { $0.id == id }) { engine.selectSystemOutput(d) } })) {
                 ForEach(engine.outputs) { Text($0.displayName).tag($0.id) }
@@ -190,7 +190,7 @@ private struct SoundInputSection: View {
         SettingsRow(title: "Level meter", subtitle: d.transport == .bluetooth
                     ? "A Bluetooth mic lowers headphone sound quality while metering."
                     : "Show a live level for the selected microphone.",
-                    symbol: "waveform.badge.mic", colors: Theme.Palette.green) {
+                    symbol: "waveform.badge.mic", colors: Theme.Palette.gray) {
             Toggle("", isOn: $meterOn).labelsHidden().toggleStyle(.switch)
         }
         .searchAnchor("sound.meter")
@@ -210,7 +210,7 @@ private struct SoundInputSection: View {
 
     private var grantRow: some View {
         HStack(spacing: 12) {
-            IconTile(symbol: "lock.fill", colors: Theme.Palette.orange, size: 28)
+            IconTile(symbol: "lock.fill", colors: Theme.Palette.gray, size: 28)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Microphone access needed").font(.body)
                 Text("Allow MacMaster to use the microphone to show levels. Audio is never recorded.")
@@ -334,7 +334,7 @@ private struct SoundSafetySection: View {
                        footer: "Applies when headphones are unplugged or Bluetooth drops and sound falls back to the Mac's speakers. Switching manually never triggers it.") {
             SoundToggleRow("Protect against sudden speaker audio",
                            subtitle: "Quiet the speakers when headphones or Bluetooth disappear.",
-                           symbol: "headphones", colors: Theme.Palette.orange,
+                           symbol: "headphones", colors: Theme.Palette.gray,
                            key: SoundSettings.unplugProtectKey, defaultValue: true)
             if protect {
                 SettingsRow(title: "When it happens", symbol: "slider.horizontal.3", colors: Theme.Palette.gray) {
@@ -390,7 +390,7 @@ private struct SoundMicMuteSection: View {
             .searchAnchor("sound.hotkey")
             SoundToggleRow("Show a floating indicator while muted",
                            subtitle: "A small red pill at the top of the screen.",
-                           symbol: "mic.slash", colors: Theme.Palette.red,
+                           symbol: "mic.slash", colors: Theme.Palette.gray,
                            key: SoundSettings.mutedIndicatorKey, defaultValue: true)
         }
     }

@@ -12,9 +12,15 @@ then `### Group` headings with `- ` bullets.
 
 - **Bluetooth device batteries.** AirPods (left, right, case), Magic Mouse, Keyboard and Trackpad levels on the Battery page and in the battery menu, with a one-time alert at 15%.
 - **App Usage.** System Stats shows how long you used each app today and over the last 7 days. Stored only on this Mac.
+- **MacMaster Icons.** One page lists every menu bar icon MacMaster can show, each with an on/off switch, a short description and a link to its options.
+- **Four new menu bar icons** (off until you turn them on): Keep Awake, Device batteries, Performance Guard status and Quick actions (lock, screen saver, sleep displays, dark mode, free memory, eject disks, empty Trash).
+- **Dashboard summary.** "Your Mac is fine" or a short list of what needs attention, each with one button that fixes it, plus quick actions.
+- **Restart suggestion** after a long uptime, **startup impact** flags in Startup Manager, and **Old Downloads & Screenshots**: review old files and move the ones you pick to the Trash.
 
 ### Changed
 - New calm look: neutral colors with one accent, color only where it means something (good, warning, problem), smaller text and icons, flat tiles and a simpler menu bar panel.
+- Battery glyph, Stats bars, Wi-Fi, Sound, Power, Mouse and other settings icons are now grey; color is kept for status only.
+- Clearer sidebar names: Menu Bar Hiding (other apps' icons), Apple's Menu Bar Icons, MacMaster Icons.
 
 ### Fixed
 - The Wi-Fi switch now really turns Wi-Fi on and off, waits for macOS to confirm, and shows a clear message if it can't. The tile no longer flips back while switching.

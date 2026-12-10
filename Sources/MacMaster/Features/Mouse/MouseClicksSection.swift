@@ -14,7 +14,7 @@ struct MouseClicksSection: View {
                        footer: "A real double-click leaves at least 80 ms between releasing the button and pressing it again, so 60 ms is safe for normal use. Raise it only if the mouse still double-clicks; a very high value can swallow fast genuine double-clicks.") {
             if debounce { WindowExtrasPermissionRow(reason: "Click filtering listens to mouse buttons through Accessibility.") }
             SettingsRow(title: "Fix double-clicks", subtitle: "Ignore a button press that follows a release too quickly, like a worn mouse that clicks twice",
-                        symbol: "cursorarrow.click.badge.clock", colors: Theme.Palette.orange) {
+                        symbol: "cursorarrow.click.badge.clock", colors: Theme.Palette.gray) {
                 Toggle("", isOn: $debounce).labelsHidden().toggleStyle(.switch)
             }
             if debounce {
@@ -33,7 +33,7 @@ struct MouseClicksSection: View {
                     let n = engine.blockedClicks
                     SettingsRow(title: "Blocked \(n) chattering click\(n == 1 ? "" : "s")",
                                 subtitle: "Counted since you turned this on",
-                                symbol: "shield.lefthalf.filled", colors: Theme.Palette.green) {
+                                symbol: "shield.lefthalf.filled", colors: Theme.Palette.gray) {
                         Button("Reset") { engine.resetBlockedClicks() }
                             .buttonStyle(.mmSecondary).disabled(n == 0)
                     }
@@ -51,7 +51,7 @@ struct WindowExtrasPermissionRow: View {
     var body: some View {
         if !PermissionWatcher.shared.isGranted(.accessibility) {
             SettingsRow(title: "Accessibility needed", subtitle: reason,
-                        symbol: "lock.shield.fill", colors: Theme.Palette.orange) {
+                        symbol: "lock.shield.fill", colors: Theme.Palette.gray) {
                 Button("Grant") { Permissions.request(.accessibility) }
                     .buttonStyle(.mmPrimary)
             }

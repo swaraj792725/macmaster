@@ -136,14 +136,14 @@ struct KeyboardHyperTab: View {
                 }
                 if key == .caps {
                     SettingsRow(title: "Tap alone sends Escape", subtitle: "A quick press with no other key acts as Esc",
-                                symbol: "escape", colors: Theme.Palette.orange) {
+                                symbol: "escape", colors: Theme.Palette.gray) {
                         Toggle("Tap alone sends Escape", isOn: $tapEscape).labelsHidden().toggleStyle(.switch)
                     }
                 }
             }
 
             GroupedSection("Try it", footer: "Click the field, then press Hyper plus any key. Hyper combinations show as ✦.") {
-                SettingsRow(title: "Test your Hyper key", symbol: "checkmark.circle.fill", colors: Theme.Palette.green) {
+                SettingsRow(title: "Test your Hyper key", symbol: "checkmark.circle.fill", colors: Theme.Palette.gray) {
                     KeyboardRecorderField(combo: $testCombo, requireModifier: false)
                 }
             }

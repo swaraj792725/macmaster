@@ -38,7 +38,7 @@ struct WiFiHotspotCard: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Image(systemName: "personalhotspot").foregroundStyle(Color.green)
+            Image(systemName: "personalhotspot").foregroundStyle(Color.secondary)
             Text("Personal Hotspot").font(.headline)
             Spacer()
             if hs.discovery == .searching { ProgressView().controlSize(.small) }
@@ -92,8 +92,8 @@ struct WiFiHotspotCard: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.green.opacity(0.16))
-                    Image(systemName: d.symbol).font(.system(size: 17)).foregroundStyle(.green)
+                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.primary.opacity(0.07))
+                    Image(systemName: d.symbol).font(.system(size: 17)).foregroundStyle(.secondary)
                 }
                 .frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 3) {
@@ -112,7 +112,7 @@ struct WiFiHotspotCard: View {
                     Label("Connected", systemImage: "checkmark").font(.caption.weight(.semibold)).foregroundStyle(.green)
                 } else {
                     Button("Connect") { hs.connect(d) }
-                        .buttonStyle(.mmPrimary).disabled(hs.connectingID != nil || !wifi.link.powerOn)
+                        .buttonStyle(.mmSecondary).disabled(hs.connectingID != nil || !wifi.link.powerOn)
                 }
             }
             if busy, let step = hs.step {
@@ -126,8 +126,8 @@ struct WiFiHotspotCard: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.green.opacity(0.16))
-                    Image(systemName: "personalhotspot").font(.system(size: 16)).foregroundStyle(.green)
+                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.primary.opacity(0.07))
+                    Image(systemName: "personalhotspot").font(.system(size: 16)).foregroundStyle(.secondary)
                 }
                 .frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 2) {
@@ -142,7 +142,7 @@ struct WiFiHotspotCard: View {
                     Label("Connected", systemImage: "checkmark").font(.caption.weight(.semibold)).foregroundStyle(.green)
                 } else {
                     Button("Join") { password = ""; wifi.join(n, password: nil) }
-                        .buttonStyle(.mmPrimary).disabled(wifi.joiningID != nil)
+                        .buttonStyle(.mmSecondary).disabled(wifi.joiningID != nil)
                 }
             }
             if wifi.passwordTargetID == n.id {

@@ -350,7 +350,7 @@ struct WiFiAppTrafficCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Image(systemName: "chart.bar.xaxis").foregroundStyle(Color.accentColor)
+                Image(systemName: "chart.bar.xaxis").foregroundStyle(Color.secondary)
                 Text("Top apps by network").font(.headline)
                 Spacer()
                 if model.ready { Text(model.source == .connections ? "connections" : "now").font(.caption2).foregroundStyle(.tertiary) }

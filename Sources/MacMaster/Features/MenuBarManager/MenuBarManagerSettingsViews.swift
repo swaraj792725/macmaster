@@ -18,7 +18,7 @@ struct MenuBarManagerBehaviourGroup: View {
         GroupedSection("Behaviour", symbol: "slider.horizontal.3",
                        footer: "Hover and scroll triggers watch the pointer globally while the manager is on.") {
             SettingsRow(title: "Auto-rehide", subtitle: "Collapse again after the bar was expanded",
-                        symbol: "timer", colors: Theme.Palette.orange) {
+                        symbol: "timer", colors: Theme.Palette.gray) {
                 Picker("", selection: $autoRehide) {
                     Text("Never").tag(0)
                     ForEach([3, 5, 10, 15, 30, 60], id: \.self) { Text("\($0) seconds").tag($0) }
@@ -141,7 +141,7 @@ struct MenuBarManagerSpacingGroup: View {
             SettingsRow(title: "Selection padding", symbol: "rectangle.inset.filled", colors: Theme.Palette.teal) {
                 slider($padding)
             }
-            SettingsRow(title: "Apply", subtitle: note, symbol: "checkmark.circle", colors: Theme.Palette.green) {
+            SettingsRow(title: "Apply", subtitle: note, symbol: "checkmark.circle", colors: Theme.Palette.gray) {
                 HStack(spacing: 8) {
                     Button("Reset") { Task { await reset() } }.buttonStyle(.mmSecondary)
                     Button("Apply") { Task { await apply() } }.buttonStyle(.mmPrimary)
@@ -149,7 +149,7 @@ struct MenuBarManagerSpacingGroup: View {
                 .disabled(busy)
             }
             SettingsRow(title: "Restart menu bar services", subtitle: "Relaunches SystemUIServer and Control Center",
-                        symbol: "arrow.clockwise", colors: Theme.Palette.orange) {
+                        symbol: "arrow.clockwise", colors: Theme.Palette.gray) {
                 Button("Restart…") {
                     Task {
                         if await MenuBarManagerSpacing.confirmAndRelaunch() { note = "Menu bar services restarted." }

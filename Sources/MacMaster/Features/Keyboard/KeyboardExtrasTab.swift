@@ -27,7 +27,7 @@ struct KeyboardExtrasTab: View {
                     }
                 }
                 SettingsRow(title: "Hold ⌘Q to quit", subtitle: "A single tap only shows “Hold ⌘Q to quit”; hold for 0.6 s to really quit",
-                            symbol: "power", colors: Theme.Palette.red) {
+                            symbol: "power", colors: Theme.Palette.gray) {
                     Toggle("Hold ⌘Q to quit", isOn: $cmdQ).labelsHidden().toggleStyle(.switch)
                 }
             }

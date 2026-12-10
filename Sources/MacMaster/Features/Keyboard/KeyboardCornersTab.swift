@@ -29,7 +29,7 @@ struct KeyboardCornersTab: View {
                     .labelsHidden().fixedSize()
                 }
                 SettingsRow(title: "Only when", subtitle: "Require a modifier key to be held", symbol: "option",
-                            colors: Theme.Palette.orange) {
+                            colors: Theme.Palette.gray) {
                     Picker("Modifier", selection: modifierBinding) {
                         ForEach(KeyboardCornerModifier.allCases) { Text($0.title).tag($0) }
                     }
@@ -45,7 +45,7 @@ struct KeyboardCornersTab: View {
                         }
                     }
                 }
-                SettingsRow(title: "Try this action", symbol: "play.fill", colors: Theme.Palette.green) {
+                SettingsRow(title: "Try this action", symbol: "play.fill", colors: Theme.Palette.gray) {
                     Button("Run Now") {
                         let c = store.corners[selected]
                         KeyboardSystemActions.perform(c.action, appPath: c.appPath)
@@ -64,7 +64,7 @@ struct KeyboardCornersTab: View {
                     }
                 }
                 SettingsRow(title: "Corner flash", subtitle: "Brief animation when a corner fires",
-                            symbol: "sparkles", colors: Theme.Palette.yellow) {
+                            symbol: "sparkles", colors: Theme.Palette.gray) {
                     Toggle("Corner flash", isOn: $flash).labelsHidden().toggleStyle(.switch)
                 }
             }
@@ -84,7 +84,7 @@ struct KeyboardCornersTab: View {
 
     private var nativeWarning: some View {
         HStack(spacing: 12) {
-            IconTile(symbol: "exclamationmark.triangle.fill", colors: Theme.Palette.orange, size: 36)
+            IconTile(symbol: "exclamationmark.triangle.fill", colors: Theme.Palette.gray, size: 36)
             VStack(alignment: .leading, spacing: 2) {
                 Text("macOS hot corners are also set").font(.headline)
                 Text("\(native.map(\.title).joined(separator: ", ")) will trigger the system action as well. Turn them off in Desktop & Dock → Hot Corners.")

@@ -8,7 +8,7 @@ struct BatteryView: View {
     var body: some View {
         let r = monitor.reading
         Page {
-            PageHeader(title: "Battery", subtitle: r.deviceName.map { "\($0) · health, charging and what drains it" } ?? "Health, charging and what drains it",
+            PageHeader(title: "Battery", subtitle: "Health, charging and what drains it",
                        symbol: "battery.100.bolt", colors: Theme.Palette.battery) {
                 if r.isPresent {
                     StatusPill(text: BatteryFormat.headline(r), color: r.isCharging ? Theme.good : (r.isPluggedIn ? .gray : BatteryPalette.level(r.percent)))
@@ -195,7 +195,7 @@ private struct BatteryElectricalCard: View {
                               caption: r.amperage < 0 ? "discharging" : (r.amperage > 0 ? "charging" : "idle"))
                 BatteryMetric(title: bp >= 0 ? "Charging power" : "Discharging power",
                               value: BatteryFormat.watts(abs(bp)),
-                              color: bp >= 0.1 ? .green : (bp <= -0.1 ? .orange : nil))
+                              color: bp >= 0.1 ? .green : nil)
                 BatteryMetric(title: "System draw",
                               value: r.systemPowerWatts.map { BatteryFormat.watts($0) } ?? "—")
                 BatteryMetric(title: "Adapter",

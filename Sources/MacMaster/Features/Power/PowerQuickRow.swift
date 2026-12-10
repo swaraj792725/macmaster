@@ -65,7 +65,7 @@ struct PowerQuickRow: View {
                 }
             } label: {
                 VStack(spacing: 3) {
-                    IconTile(symbol: "timer", colors: Theme.Palette.orange, size: 26)
+                    IconTile(symbol: "timer", colors: Theme.Palette.gray, size: 26)
                     Text("Timer").font(.system(size: 10, weight: .medium))
                 }
                 .frame(maxWidth: .infinity)

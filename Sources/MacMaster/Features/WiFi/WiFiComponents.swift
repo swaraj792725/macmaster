@@ -64,11 +64,11 @@ struct WiFiHeroCard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 14) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 13, style: .continuous).fill(l.qualityColor.opacity(0.16))
-                    WiFiArcsView(bars: l.bars, ink: l.qualityColor, slashed: !l.isConnected, height: 24)
+                    RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Color.primary.opacity(0.07))
+                    WiFiArcsView(bars: l.bars, ink: .primary, slashed: !l.isConnected, height: 24)
                 }
                 .frame(width: 60, height: 60)
-                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(l.qualityColor.opacity(0.25), lineWidth: 0.5))
+                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
                         Text(title(l)).font(.system(size: 20, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
@@ -107,7 +107,7 @@ struct WiFiHeroCard: View {
         }
         .card()
         .background(
-            LinearGradient(colors: [l.qualityColor.opacity(l.isConnected ? 0.14 : 0.04), .clear],
+            LinearGradient(colors: [Color.clear, .clear],
                            startPoint: .topLeading, endPoint: .center)
                 .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
                 .allowsHitTesting(false)
@@ -238,8 +238,8 @@ struct WiFiThroughputCard: View {
         let peak = max(down.max() ?? 0, up.max() ?? 0, 10_000)
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 14) {
-                lane("Download", "arrow.down", Fmt.rate(monitor.network.downRate), down, peak, Color(hex: 0x30D158))
-                lane("Upload", "arrow.up", Fmt.rate(monitor.network.upRate), up, peak, Color(hex: 0x0A84FF))
+                lane("Download", "arrow.down", Fmt.rate(monitor.network.downRate), down, peak, Theme.accent)
+                lane("Upload", "arrow.up", Fmt.rate(monitor.network.upRate), up, peak, Color.primary.opacity(0.45))
             }
             HStack {
                 Label(model.connections.map { "\($0) active connections" } ?? "Counting connections…", systemImage: "arrow.left.arrow.right")

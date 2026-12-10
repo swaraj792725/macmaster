@@ -172,7 +172,7 @@ struct PowerSettingsTab: View {
             }
             SettingsRow(title: "Optimized Battery Charging",
                         subtitle: "Learns your routine and holds the battery at 80% until you need it.",
-                        symbol: "bolt.badge.clock.fill", colors: Theme.Palette.green) {
+                        symbol: "bolt.badge.clock.fill", colors: Theme.Palette.gray) {
                 StatusPill(text: state, color: state == "On" ? Color(hex: 0x30D158) : .secondary)
             }
             if r.isPresent {

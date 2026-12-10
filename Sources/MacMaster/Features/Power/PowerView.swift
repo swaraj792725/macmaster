@@ -22,7 +22,7 @@ struct PowerView: View {
     var body: some View {
         Page {
             PageHeader(title: "Power", subtitle: "Sleep, schedule and tune how your Mac uses energy",
-                       symbol: "bolt.fill", colors: Theme.Palette.yellow) {
+                       symbol: "bolt.fill", colors: Theme.Palette.gray) {
                 Picker("Section", selection: $tabRaw) {
                     ForEach(PowerTab.allCases) { Text($0.title).tag($0.rawValue) }
                 }

@@ -22,13 +22,13 @@ struct WindowBehaviorSection: View {
             }
             SettingsRow(title: "Quit app when its last window closes",
                         subtitle: "Closing the last window with the red button or ⌘W quits the app, like on Windows",
-                        symbol: "xmark.app", colors: Theme.Palette.red) {
+                        symbol: "xmark.app", colors: Theme.Palette.gray) {
                 Toggle("", isOn: $quitOnClose).labelsHidden().toggleStyle(.switch)
             }
             if quitOnClose { exclusions }
             SettingsRow(title: "Green button maximizes",
                         subtitle: "Fill the screen instead of entering full screen. Click again to restore the old size.",
-                        symbol: "arrow.up.left.and.arrow.down.right", colors: Theme.Palette.green) {
+                        symbol: "arrow.up.left.and.arrow.down.right", colors: Theme.Palette.gray) {
                 Toggle("", isOn: $greenMaximize).labelsHidden().toggleStyle(.switch)
             }
         }

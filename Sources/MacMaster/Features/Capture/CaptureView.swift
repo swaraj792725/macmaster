@@ -52,7 +52,7 @@ struct CaptureView: View {
             ActionCard(action: .color, blurb: "Pick any color on screen", symbol: "eyedropper",
                        colors: Theme.Palette.pink, engine: engine)
             ActionCard(action: .shot, blurb: "Copy, save or pin a region", symbol: "camera.viewfinder",
-                       colors: Theme.Palette.orange, engine: engine)
+                       colors: Theme.Palette.gray, engine: engine)
         }
         .searchAnchor("capture.actions")
     }
@@ -255,7 +255,7 @@ struct CaptureView: View {
             GroupedSection("Screenshots", symbol: "camera.viewfinder",
                            footer: "Click a window instead of dragging to capture just that window. Pinned images float above everything: scroll to resize, hold ⌥ and scroll to fade, double-click or press Esc to close.") {
                 SettingsRow(title: "After capture", subtitle: "What a screenshot does as soon as you let go.",
-                            symbol: "bolt.fill", colors: Theme.Palette.orange) {
+                            symbol: "bolt.fill", colors: Theme.Palette.gray) {
                     Picker("", selection: $afterShot) {
                         ForEach(AfterShot.allCases) { Text($0.title).tag($0.rawValue) }
                     }
@@ -268,7 +268,7 @@ struct CaptureView: View {
                     }
                 }
                 SettingsRow(title: "Pin last screenshot", subtitle: engine.canPinLast ? "Shortcut for the most recent capture." : "Shortcut. Take a screenshot first.",
-                            symbol: "pin.fill", colors: Theme.Palette.red) {
+                            symbol: "pin.fill", colors: Theme.Palette.gray) {
                     CaptureHotKeyField(action: .pin, engine: engine)
                 }
             }

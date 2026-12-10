@@ -319,9 +319,9 @@ private struct PowerHistorySection: View {
         let total = s.awakeSeconds + s.asleepSeconds
         return LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: Theme.spacing)], spacing: Theme.spacing) {
             StatTile(title: "Wakes", value: "\(s.wakes)", caption: "Full wakes, last 3 days",
-                     symbol: "sun.max.fill", colors: Theme.Palette.green)
+                     symbol: "sun.max.fill", colors: Theme.Palette.gray)
             StatTile(title: "Dark wakes", value: "\(s.darkWakes)", caption: "Background wakes",
-                     symbol: "moon.stars.fill", colors: Theme.Palette.orange)
+                     symbol: "moon.stars.fill", colors: Theme.Palette.gray)
             StatTile(title: "Sleeps", value: "\(s.sleeps)", caption: "Times the Mac slept",
                      symbol: "moon.fill", colors: Theme.Palette.indigo)
             StatTile(title: "Asleep", value: total > 0 ? Fmt.percent(s.asleepSeconds / total) : "–",

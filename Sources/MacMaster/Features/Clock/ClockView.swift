@@ -12,7 +12,7 @@ struct ClockView: View {
         Page {
             PageHeader(title: "Clock",
                        subtitle: "Your own menu bar clock: format, second time zone, calendar and world clocks.",
-                       symbol: "clock.fill", colors: Theme.Palette.orange)
+                       symbol: "clock.fill", colors: Theme.Palette.gray)
             menuBarCard
             formatSection
             secondZoneSection
@@ -91,7 +91,7 @@ struct ClockView: View {
     }
 
     private func toggleRow(_ title: String, _ symbol: String, _ binding: Binding<Bool>) -> some View {
-        SettingsRow(title: title, symbol: symbol, colors: Theme.Palette.orange) {
+        SettingsRow(title: title, symbol: symbol, colors: Theme.Palette.gray) {
             Toggle("", isOn: binding).toggleStyle(.switch).labelsHidden()
         }
     }
@@ -158,7 +158,7 @@ struct ClockView: View {
                        footer: "Events show under the month grid in the popover, with join links for Zoom, Meet and Teams. MacMaster only reads them, on demand, and only when the popover opens or Calendar changes.") {
             toggleRow("Show next event in the menu bar", "bell.badge", $settings.showNextEvent)
             SettingsRow(title: "Calendar access", subtitle: calendarAccess ? "Allowed" : "Not allowed yet",
-                        symbol: "calendar", colors: Theme.Palette.orange) {
+                        symbol: "calendar", colors: Theme.Palette.gray) {
                 if !calendarAccess {
                     Button(Permissions.calendarsCanPrompt ? "Grant" : "Open Settings") { Permissions.request(.calendars) }
                         .buttonStyle(.mmSecondary)

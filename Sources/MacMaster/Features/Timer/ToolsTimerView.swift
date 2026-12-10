@@ -227,13 +227,13 @@ struct ToolsTimerView: View {
             }
             HairlineDivider(leadingInset: 14)
             SettingsRow(title: "Notification", subtitle: "A banner in Notification Center when a timer ends.",
-                        symbol: "bell.badge.fill", colors: Theme.Palette.red) {
+                        symbol: "bell.badge.fill", colors: Theme.Palette.gray) {
                 Toggle("", isOn: $notify).labelsHidden().toggleStyle(.switch)
             }
             HairlineDivider(leadingInset: 14)
             SettingsRow(title: "\"Time's up\" banner and screen flash",
                         subtitle: "A banner with Stop and Snooze 5 min, and a gentle flash. Skipped with Reduce Motion.",
-                        symbol: "rectangle.on.rectangle", colors: Theme.Palette.orange) {
+                        symbol: "rectangle.on.rectangle", colors: Theme.Palette.gray) {
                 Toggle("", isOn: $banner).labelsHidden().toggleStyle(.switch)
             }
         }

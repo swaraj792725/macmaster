@@ -110,7 +110,7 @@ struct CommandBarView: View {
 
     private var rankingCard: some View {
         HStack(spacing: 12) {
-            IconTile(symbol: "chart.line.uptrend.xyaxis", colors: Theme.Palette.green, size: 28)
+            IconTile(symbol: "chart.line.uptrend.xyaxis", colors: Theme.Palette.gray, size: 28)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Usage ranking").font(.callout.weight(.medium))
                 Text(tracked == 0
@@ -189,7 +189,7 @@ private struct CBProviderToggle: View {
 private struct CBPreviewCard: View {
     private static let samples: [CBResult] = [
         CBResult(id: "p1", kind: .actions, title: "Keep Awake", subtitle: "Prevent the Mac from sleeping.",
-                 symbol: "cup.and.saucer.fill", colors: Theme.Palette.orange, hint: "Turn on"),
+                 symbol: "cup.and.saucer.fill", colors: Theme.Palette.gray, hint: "Turn on"),
         CBResult(id: "p2", kind: .apps, title: "Keynote", subtitle: "/Applications",
                  symbol: "app.fill", colors: Theme.Palette.blue, hint: "Open", altHint: "Reveal in Finder"),
         CBResult(id: "p3", kind: .pages, title: "Keyboard", subtitle: "Input › Keyboard",

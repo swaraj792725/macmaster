@@ -45,7 +45,7 @@ struct WiFiSettingsCard: View {
                     Toggle("", isOn: $enabled).toggleStyle(.mmSwitch).labelsHidden()
                 }
                 if enabled { DuplicateIconNote(item: .wifi) { WiFiMenuBar.shared.update() } }
-                SettingsRow(title: "Update interval", subtitle: "How often the icon refreshes", symbol: "timer", colors: Theme.Palette.orange) {
+                SettingsRow(title: "Update interval", subtitle: "How often the icon refreshes", symbol: "timer", colors: Theme.Palette.gray) {
                     Picker("", selection: $interval) {
                         ForEach(WiFiSettings.intervals, id: \.self) { Text("\(Int($0)) s").tag($0) }
                     }

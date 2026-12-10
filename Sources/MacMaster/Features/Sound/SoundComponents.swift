@@ -41,7 +41,7 @@ struct SoundDeviceRow: View {
                 if selected {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 15))
-                        .foregroundStyle(Color(hex: 0xFF2D55))
+                        .foregroundStyle(Theme.accent)
                         .transition(.scale.combined(with: .opacity))
                 }
             }
