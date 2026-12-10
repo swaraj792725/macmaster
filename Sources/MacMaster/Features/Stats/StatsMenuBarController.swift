@@ -80,7 +80,13 @@ final class StatsMenuBarController: NSObject, NSPopoverDelegate {
 
     private func wanted(_ m: StatsModule) -> Bool {
         guard StatsSettings.enabled(m) else { return false }
-        if m == .battery { return BatteryMonitor.shared.reading.isPresent && !AppleMenuExtras.suppresses(.battery) }
+        if m == .battery {
+            let r = BatteryMonitor.shared.reading
+            guard r.isPresent, !AppleMenuExtras.suppresses(.battery) else { return false }
+            // Optional notch saver: only show while charging or low.
+            if UserDefaults.standard.bool(forKey: StatsSettings.batteryAutoHideKey), !r.isCharging, r.percent > 0.3 { return false }
+            return true
+        }
         return true
     }
 

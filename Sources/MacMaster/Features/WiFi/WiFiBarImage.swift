@@ -158,13 +158,21 @@ struct WiFiBarState: Equatable {
     var lock = 0
     /// Last latency in ms for the ping style (nil = not measured yet).
     var pingMs: Int?
+    var pingFailed = false
+    /// Last 12 throughput samples, 0…8 (sparkline style).
+    var spark: [Int] = []
+    var channel = 0
+    var quality = ""
+    /// Router / internet health for the two-dot style: 0 unknown, 1 ok, 2 bad, 3 slow or weak.
+    var gw = 0
+    var net = 0
 
     /// Changes only when the picture would change.
     var signature: String {
         // Raw dBm jitters every read; only styles that print it (or the name) should redraw for it.
-        let dbm = style == .wifiDbm ? String(rssi) : ""
+        let dbm = style.showsDbm ? String(rssi) : ""
         let name = style.showsName ? ssid : ""
-        let extra = "\(band)|\(lock)|\(pingMs.map(String.init) ?? "")"
+        let extra = "\(band)|\(lock)|\(pingMs.map(String.init) ?? "")|\(pingFailed)|\(spark.map(String.init).joined())|\(channel)|\(quality)|\(gw)|\(net)"
         return "\(style.rawValue)|\(powerOn)|\(connected)|\(bars)|\(name)|\(dbm)|\(tint)|\(down)|\(up)|\(extra)"
     }
 
@@ -174,6 +182,8 @@ struct WiFiBarState: Equatable {
                              tint: 0x30D158, down: "1.2M", up: "84K")
         if style == .activity { s.down = "1"; s.up = "1" }
         s.band = "5G"; s.lock = 1; s.pingMs = 14
+        s.spark = [1, 2, 4, 3, 5, 7, 4, 3, 6, 8, 5, 4]
+        s.channel = 36; s.quality = "Good"; s.gw = 1; s.net = 1
         return s
     }
 
@@ -191,10 +201,33 @@ struct WiFiBarState: Equatable {
                 s.up = WiFiFmt.compactRate(n.upRate)
             }
         }
-        if style == .band { s.band = link.bandBadge }
+        if style == .band || style == .channel { s.band = link.bandBadge }
         if style == .lock { s.lock = link.lockState }
-        if style == .ping { s.pingMs = WiFiModel.shared.barPingMs }
+        if style == .channel { s.channel = link.channel ?? 0 }
+        if style == .word { s.quality = link.quality }
+        if style == .sparkline { s.spark = sparkline() }
+        if style.usesPing {
+            let m = WiFiModel.shared
+            s.pingMs = m.barPingMs
+            s.pingFailed = m.barPingFailed
+            // Reuses the one slow probe; the router dot also uses the gateway ping if the popover has measured it.
+            if link.isConnected {
+                if let g = m.gatewayPing, g.avgMs == nil { s.gw = 2 }
+                else { s.gw = s.tint == 0x30D158 ? 1 : (s.tint == 0xFF453A ? 2 : 3) }
+                if m.barPingFailed { s.net = 2 }
+                else if let ms = m.barPingMs { s.net = ms >= 150 ? 3 : 1 }
+            }
+        }
         return s
+    }
+
+    /// Recent down+up traffic scaled to 0…8 against the busiest recent sample (idle stays flat).
+    @MainActor private static func sparkline() -> [Int] {
+        let pts = SystemMonitor.shared.history.suffix(12)
+        let vals = pts.map { $0.netDown + $0.netUp }
+        let top = max(vals.max() ?? 0, 200_000)
+        let scaled = vals.map { Int((min(1, $0 / top) * 8).rounded()) }
+        return Array(repeating: 0, count: max(0, 12 - scaled.count)) + scaled
     }
 
     private static func tintHex(_ l: WiFiLink) -> UInt32 {
@@ -281,7 +314,109 @@ struct WiFiBarItemView: View {
                 arrow(up: true, lit: state.connected && state.up == "1")
                 arrow(up: false, lit: state.connected && state.down == "1")
             }
+        case .initials:
+            if state.connected {
+                Text(initials)
+                    .font(.system(size: 9, weight: .heavy))
+                    .foregroundStyle(ink)
+                    .frame(minWidth: 14).padding(.horizontal, 2.5).padding(.vertical, 1.5)
+                    .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(ink, lineWidth: 1.2))
+                WiFiBarsView(bars: state.bars, ink: ink, height: 10)
+            } else {
+                WiFiArcsView(bars: 0, ink: ink, slashed: true, height: 13)
+            }
+        case .sparkline:
+            WiFiArcsView(bars: state.bars, ink: ink, slashed: slashed, height: 13)
+            if state.connected { sparkBars }
+        case .word:
+            Text(wordText)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(ink)
+        case .dbmBar:
+            if state.connected, state.rssi != 0 {
+                VStack(spacing: 1.5) {
+                    Text("\(state.rssi)").font(.system(size: 8.5, weight: .bold).monospacedDigit()).foregroundStyle(ink)
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(ink.opacity(0.28))
+                        Capsule().fill(ink).frame(width: max(3, 26 * Double(max(0, min(1, Double(state.rssi + 90) / 60)))))
+                    }
+                    .frame(width: 26, height: 3.5)
+                }
+            } else {
+                WiFiArcsView(bars: 0, ink: ink, slashed: true, height: 13)
+            }
+        case .channel:
+            if state.connected, state.channel != 0 {
+                VStack(alignment: .leading, spacing: -1) {
+                    Text(state.band.isEmpty ? "CH" : state.band).font(.system(size: 7.5, weight: .bold)).opacity(0.6)
+                    Text("\(state.channel)").font(.system(size: 11.5, weight: .semibold).monospacedDigit())
+                }
+                .foregroundStyle(ink)
+            } else {
+                WiFiArcsView(bars: 0, ink: ink, slashed: true, height: 13)
+            }
+        case .latency:
+            if state.connected {
+                Circle().fill(latencyColor).frame(width: 7, height: 7)
+                Text(pingText).font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(ink)
+            } else {
+                WiFiArcsView(bars: 0, ink: ink, slashed: true, height: 13)
+            }
+        case .twoDot:
+            if state.connected {
+                HStack(spacing: 2) {
+                    healthDot(state.gw)
+                    Capsule().fill(ink.opacity(0.35)).frame(width: 4, height: 1.2)
+                    healthDot(state.net)
+                }
+            } else {
+                WiFiArcsView(bars: 0, ink: ink, slashed: true, height: 13)
+            }
+        case .dot:
+            Circle()
+                .fill(state.connected ? Color(hex: state.tint) : ink.opacity(0.3))
+                .frame(width: 8, height: 8)
         }
+    }
+
+    private var initials: String {
+        let words = state.ssid.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
+        if words.count >= 2 { return words.prefix(2).compactMap { $0.first }.map { String($0).uppercased() }.joined() }
+        let w = words.first ?? "Wi"
+        // CamelCase single word: "HomeNet" -> HN, otherwise the first two characters.
+        let caps = w.filter { $0.isUppercase }
+        if caps.count >= 2 { return String(caps.prefix(2)) }
+        return String(w.prefix(2)).uppercased()
+    }
+
+    private var wordText: String {
+        if !state.powerOn { return "Off" }
+        if !state.connected { return "No Wi-Fi" }
+        return state.quality
+    }
+
+    private var latencyColor: Color {
+        guard let ms = state.pingMs else { return state.pingFailed ? Color(hex: 0xFF453A) : Color(hex: 0x8E8E93) }
+        return ms >= 150 ? Color(hex: 0xFF9F0A) : Color(hex: 0x30D158)
+    }
+
+    /// Router / internet health dot: green ok, orange slow or weak, red down, hollow unknown.
+    private func healthDot(_ s: Int) -> some View {
+        let color: Color = s == 1 ? Color(hex: 0x30D158) : (s == 3 ? Color(hex: 0xFF9F0A) : (s == 2 ? Color(hex: 0xFF453A) : ink.opacity(0.45)))
+        return ZStack {
+            if s == 0 { Circle().strokeBorder(color, lineWidth: 1.2) } else { Circle().fill(color) }
+        }
+        .frame(width: 7, height: 7)
+    }
+
+    private var sparkBars: some View {
+        HStack(alignment: .bottom, spacing: 1) {
+            ForEach(Array(state.spark.enumerated()), id: \.offset) { _, v in
+                Capsule().fill(ink.opacity(v == 0 ? 0.3 : 1))
+                    .frame(width: 1.8, height: 2 + CGFloat(v) * 1.25)
+            }
+        }
+        .frame(height: 12, alignment: .bottom)
     }
 
     private var pill: some View {

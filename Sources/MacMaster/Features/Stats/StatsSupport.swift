@@ -96,6 +96,7 @@ enum StatsSettings {
     static let intervalKey = "mm.stats.interval"
     static let batteryGlyphKey = "mm.stats.menubar.battery.glyph"
     static let batteryTimeKey = "mm.stats.menubar.battery.showTime"
+    static let batteryAutoHideKey = "mm.stats.menubar.battery.autoHide"
     static let batteryPercentKey = "mm.stats.menubar.battery.showPercent"
 
     static func enabled(_ m: StatsModule) -> Bool {

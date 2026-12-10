@@ -18,6 +18,7 @@ struct AppIconsView: View {
                     ForEach(AppIconCatalog.specs(in: group)) { spec in
                         AppIconRow(spec: spec, tick: $tick)
                             .searchAnchor("icons.\(spec.id)")
+                        if spec.id == "strip", spec.isOn() { CompactStripOptions() }
                     }
                 }
                 .searchAnchor("icons.\(group.rawValue)")

@@ -42,11 +42,14 @@ final class WiFiModel {
     private(set) var actionError: String?
     /// Latest internet latency for the "ping" bar style (nil until measured). Refreshed every 30 s, only for that style.
     private(set) var barPingMs: Int?
+    /// The last bar probe got no reply (internet unreachable).
+    private(set) var barPingFailed = false
 
     /// Called after every link read so the menu bar can redraw when its signature changed.
     @ObservationIgnored var onUpdate: (() -> Void)?
 
     @ObservationIgnored private var barActive = false
+    @ObservationIgnored private var stripActive = false
     @ObservationIgnored private var uiCount = 0
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var timerInterval = 0.0
@@ -96,6 +99,12 @@ final class WiFiModel {
         reconfigure()
     }
 
+    /// The compact strip wants link updates (independent of the Wi-Fi menu bar item).
+    func setStripActive(_ on: Bool) {
+        stripActive = on
+        reconfigure()
+    }
+
     /// A popover or page is on screen: poll faster and load the heavier details once.
     func uiAppeared() {
         uiCount += 1
@@ -111,7 +120,7 @@ final class WiFiModel {
 
     /// Re-evaluates timer interval and event monitoring. Idempotent; call after settings change.
     func reconfigure() {
-        let want = barActive || uiCount > 0 || WiFiAutomations.shared.hasActiveRules
+        let want = barActive || stripActive || uiCount > 0 || WiFiAutomations.shared.hasActiveRules
         updateBarPing()
         guard want else { stopMonitoring(); return }
         if !monitoring { startMonitoring() }
@@ -131,16 +140,17 @@ final class WiFiModel {
 
     /// Slow latency probe, only while the menu bar shows the ping style and Wi-Fi is up.
     private func updateBarPing() {
-        let wanted = barActive && WiFiSettings.style == .ping
-        if !wanted { barPingTask?.cancel(); barPingTask = nil; if barPingMs != nil { barPingMs = nil }; return }
+        let wanted = barActive && WiFiSettings.style.usesPing
+        if !wanted { barPingTask?.cancel(); barPingTask = nil; if barPingMs != nil { barPingMs = nil }; barPingFailed = false; return }
         guard barPingTask == nil else { return }
         barPingTask = Task { [weak self] in
             while !Task.isCancelled {
                 if let self, self.link.isConnected, !self.paused {
                     let ms = await Task.detached(priority: .utility) { WiFiTools.pingOnce("1.1.1.1") }.value
                     let v = ms.map { Int($0.rounded()) }
-                    if v != self.barPingMs { self.barPingMs = v; self.onUpdate?() }
-                } else if let self, self.barPingMs != nil { self.barPingMs = nil; self.onUpdate?() }
+                    let failed = v == nil
+                    if v != self.barPingMs || failed != self.barPingFailed { self.barPingMs = v; self.barPingFailed = failed; self.onUpdate?() }
+                } else if let self, self.barPingMs != nil || self.barPingFailed { self.barPingMs = nil; self.barPingFailed = false; self.onUpdate?() }
                 try? await Task.sleep(for: .seconds(30))
             }
         }

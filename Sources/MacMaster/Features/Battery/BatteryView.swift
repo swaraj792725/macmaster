@@ -22,6 +22,7 @@ struct BatteryView: View {
             } else {
                 BatteryHeroCard(reading: r, history: monitor.history)
                 BatteryChargeLimitCard(reading: r)
+                BatteryMenuBarSection().searchAnchor("battery.menubar")
                 BatteryTipsCard(tips: BatteryTips.make(reading: r, history: monitor.history))
 
                 LazyVGrid(columns: columns, spacing: Theme.spacing) {

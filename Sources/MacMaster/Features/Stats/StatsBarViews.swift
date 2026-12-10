@@ -15,11 +15,24 @@ struct StatsBarModel {
     var glyph: BatteryGlyphStyle = .classic
     var showTime = false
     var lowPower = false
+    var chargeLimit: Int?
+
+    /// Extra values the data glyphs print, so only those styles redraw when the value changes.
+    private var glyphExtra: String {
+        switch glyph {
+        case .watts: return String(Int(battery.batteryPowerWatts.rounded()))
+        case .temperature: return battery.temperature.map { String(Int($0.rounded())) } ?? ""
+        case .health: return String(Int((battery.health * 100).rounded()))
+        case .cycles: return String(battery.cycleCount)
+        case .limit: return chargeLimit.map(String.init) ?? ""
+        default: return ""
+        }
+    }
 
     var signature: String {
         let h = history.map { String(Int(($0 * 30).rounded())) }.joined(separator: ",")
         let b = module == .battery
-            ? "\(Int(battery.percent * 100))|\(battery.isCharging)|\(battery.isPluggedIn)|\(glyph.rawValue)|\(lowPower)|\(showTime)|\(battery.timeToEmpty ?? -1)|\(battery.timeToFull ?? -1)"
+            ? "\(Int(battery.percent * 100))|\(battery.isCharging)|\(battery.isPluggedIn)|\(glyph.rawValue)|\(lowPower)|\(showTime)|\(battery.timeToEmpty ?? -1)|\(battery.timeToFull ?? -1)|\(glyphExtra)"
             : ""
         return [module.rawValue, style.rawValue, label, value, h, line1, line2, b].joined(separator: "/")
     }
@@ -57,6 +70,7 @@ struct StatsBarModel {
             model.glyph = StatsSettings.batteryGlyph()
             model.showTime = StatsSettings.batteryShowTime()
             model.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            model.chargeLimit = BatteryChargeLimitAPI.lastKnownLimit
         }
         return model
     }
@@ -145,7 +159,8 @@ struct StatsBarItemView: View {
             // Small icon + stacked "BAT / 55%", same layout as the CPU/MEM items.
             return AnyView(HStack(spacing: 3) {
                 BatteryGlyph(percent: r.percent, isCharging: r.isCharging, isPluggedIn: r.isPluggedIn,
-                             style: model.glyph.compactStyle, height: model.glyph.menuBarHeight(compact: true), lowPower: model.lowPower)
+                             style: model.glyph.compactStyle, height: model.glyph.menuBarHeight(compact: true), lowPower: model.lowPower,
+                             reading: r, chargeLimit: model.chargeLimit)
                 VStack(alignment: .leading, spacing: -1) {
                     Text(model.showTime ? (minutes.map(BatteryFormat.minutes) ?? "BAT") : "BAT")
                         .font(.system(size: 7.5, weight: .bold)).opacity(0.55)
@@ -158,13 +173,14 @@ struct StatsBarItemView: View {
         return AnyView(HStack(spacing: 4) {
             if model.style != .text {
                 BatteryGlyph(percent: r.percent, isCharging: r.isCharging, isPluggedIn: r.isPluggedIn,
-                             style: model.glyph, height: model.glyph.menuBarHeight(compact: false), lowPower: model.lowPower)
+                             style: model.glyph, height: model.glyph.menuBarHeight(compact: false), lowPower: model.lowPower,
+                             reading: r, chargeLimit: model.chargeLimit)
             }
             if model.style == .text || (model.style == .both && !model.glyph.includesPercent) {
                 Text("\(Int((r.percent * 100).rounded()))%")
                     .font(.system(size: 11.5, weight: .semibold)).monospacedDigit()
             }
-            if model.showTime, model.style != .graph, let minutes {
+            if model.showTime, model.style != .graph, model.glyph != .timeLeft, let minutes {
                 Text(BatteryFormat.minutes(minutes))
                     .font(.system(size: 10, weight: .medium)).monospacedDigit().opacity(0.7)
             }

@@ -13,7 +13,7 @@ enum AppSearchIndex {
         + updatesEntries + soundEntries + captureEntries + commandBarEntries + diskMapEntries + portsEntries
         + timerEntries + notesEntries + teleprompterEntries + privacyGuardEntries + dictationEntries
         + windowExtrasEntries + clipboardExtrasEntries + devToolsEntries + guardEntries
-        + batteryInsightEntries
+        + batteryInsightEntries + menuBarIconStyleEntries
 
     // MARK: Clean & Optimize
 
@@ -266,6 +266,15 @@ enum AppSearchIndex {
         SearchEntry(.permissions, crumb: "Notifications", "Notifications permission", "alerts banners", anchor: "perm.notifications"),
         SearchEntry(.permissions, crumb: "Location", "Location permission", "wi-fi network names ssid", anchor: "perm.location"),
         SearchEntry(.permissions, crumb: "Calendars", "Calendars permission", "events clock agenda", anchor: "perm.calendars"),
+    ]
+
+    // MARK: Menu bar icon styles (battery, Wi-Fi, compact strip)
+
+    private static let menuBarIconStyleEntries: [SearchEntry] = [
+        SearchEntry(.battery, crumb: "Menu bar icon", "Battery menu bar icon style", "glyph gallery watts temperature health cycles gauge time left charge limit bar big digits bolt", anchor: "battery.menubar"),
+        SearchEntry(.battery, crumb: "Menu bar icon", "Hide battery icon until low or charging", "notch space auto hide menu bar battery", anchor: "battery.menubar"),
+        SearchEntry(.wifi, crumb: "Settings", "Wi-Fi icon styles", "badge sparkline quality word dbm meter channel latency router internet dot menu bar", anchor: "wifi.iconstyle"),
+        SearchEntry(.appicons, crumb: "System", "Compact strip icon", "battery wifi cpu one icon notch space combined menu bar", anchor: "icons.strip"),
     ]
 
     // MARK: App settings (Settings window)

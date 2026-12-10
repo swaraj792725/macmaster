@@ -87,6 +87,23 @@ struct BatteryLiquidShape: Shape {
     }
 }
 
+/// Upper half circle from the left end (0) over the top to the right end (1).
+private struct BatteryGaugeArc: Shape {
+    var to: Double
+    func path(in r: CGRect) -> Path {
+        let c = CGPoint(x: r.midX, y: r.maxY)
+        let rad = min(r.width / 2, r.height)
+        var p = Path()
+        let steps = 40
+        for i in 0...steps {
+            let a = Double.pi + Double.pi * to * Double(i) / Double(steps)
+            let pt = CGPoint(x: c.x + rad * cos(a), y: c.y + rad * sin(a))
+            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+        }
+        return p
+    }
+}
+
 private struct BatteryNubShape: Shape {
     func path(in rect: CGRect) -> Path {
         UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0,
@@ -108,6 +125,10 @@ struct BatteryGlyph: View {
     var tint: Color? = nil
     /// Low Power Mode on (turns the fill yellow, like macOS). Ignored while charging.
     var lowPower: Bool = false
+    /// Full reading for the data styles (watts, temperature, health, cycles, time left). Nil = sample values.
+    var reading: BatteryReading? = nil
+    /// macOS charge limit in percent for the limit-bar style (nil / 100 = no marker).
+    var chargeLimit: Int? = nil
 
     @Environment(\.colorScheme) private var scheme
 
@@ -136,6 +157,15 @@ struct BatteryGlyph: View {
         case .liquid: liquid
         case .inside: inside
         case .dots: dots
+        case .watts: watts
+        case .temperature: temperature
+        case .timeLeft: timeLeft
+        case .health: health
+        case .cycles: cycles
+        case .limit: limitBar
+        case .gauge: gauge
+        case .boltText: boltText
+        case .bigDigits: bigDigits
         }
     }
 
@@ -402,6 +432,133 @@ struct BatteryGlyph: View {
         .fixedSize()
     }
 
+    // MARK: Data styles (text-first, monochrome; color only for status)
+
+    private var textColor: Color { tone == .red && !isCharging ? Color(hex: 0xEF4444) : Color.primary }
+
+    private func stacked(_ label: String, _ value: String, color: Color = .primary) -> some View {
+        VStack(alignment: .leading, spacing: -1) {
+            Text(label).font(.system(size: height * 0.68, weight: .bold)).opacity(0.55)
+            Text(value).font(.system(size: height * 1.05, weight: .semibold)).monospacedDigit().foregroundStyle(color)
+        }
+        .fixedSize()
+    }
+
+    /// Instant battery power: +12.4 W while charging, -6.2 W while draining.
+    private var watts: some View {
+        let w = reading?.batteryPowerWatts ?? (isCharging ? 18.4 : -6.2)
+        let sign = w >= 0.5 ? "+" : (w <= -0.5 ? "\u{2212}" : "")
+        let num = abs(w) >= 10 ? String(format: "%.0f", abs(w)) : String(format: "%.1f", abs(w))
+        return HStack(spacing: 1) {
+            Text("\(sign)\(num)").font(.system(size: height * 1.0, weight: .semibold)).monospacedDigit()
+            Text("W").font(.system(size: height * 0.7, weight: .bold)).opacity(0.6)
+        }
+        .foregroundStyle(w >= 0.5 ? Color.primary : textColor)
+        .fixedSize()
+    }
+
+    private var temperature: some View {
+        let t = reading?.temperature ?? 31
+        let color: Color = t >= 45 ? Color(hex: 0xEF4444) : (t >= 40 ? Color(hex: 0xF97316) : Color.primary)
+        return HStack(spacing: 1) {
+            Text("\(Int(t.rounded()))\u{00B0}").font(.system(size: height * 1.05, weight: .semibold)).monospacedDigit()
+            Text("C").font(.system(size: height * 0.7, weight: .bold)).opacity(0.6)
+        }
+        .foregroundStyle(color)
+        .fixedSize()
+    }
+
+    /// Time to empty (or to full while charging) as 2:41 / 42m.
+    private var timeLeft: some View {
+        let r = reading
+        let minutes = (r?.isCharging ?? isCharging) ? r?.timeToFull : r?.timeToEmpty
+        let m = minutes ?? (reading == nil ? 161 : nil)
+        let text: String = {
+            guard let m else { return isPluggedIn && !isCharging ? "Full" : "\u{2014}" }
+            return m < 60 ? "\(m)m" : String(format: "%d:%02d", m / 60, m % 60)
+        }()
+        return HStack(spacing: height * 0.06) {
+            if isCharging { BatteryBoltShape().fill(Color.primary).frame(width: height * 0.4, height: height * 0.7) }
+            Text(text).font(.system(size: height * 1.05, weight: .semibold)).monospacedDigit().foregroundStyle(textColor)
+        }
+        .fixedSize()
+    }
+
+    private var health: some View {
+        let h = reading?.health ?? 0.92
+        return stacked("HEALTH", "\(Int((h * 100).rounded()))%", color: h < 0.8 ? Color(hex: 0xEF4444) : .primary)
+    }
+
+    private var cycles: some View {
+        stacked("CYCLES", "\(reading?.cycleCount ?? 412)")
+    }
+
+    /// Percent next to a bar with a tick at the macOS charge limit.
+    private var limitBar: some View {
+        let w = height * 2.1
+        let bar = max(3, height * 0.42)
+        let tickH = height * 0.9
+        let lim = chargeLimit.map { Double($0) / 100 }
+        return HStack(spacing: height * 0.2) {
+            Text("\(pct)").font(.system(size: height * 1.0, weight: .semibold)).monospacedDigit().foregroundStyle(textColor)
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.2)).frame(width: w, height: bar)
+                Capsule().fill(tone == .red ? levelColor : Color.primary).frame(width: p > 0 ? max(bar, w * p) : 0, height: bar)
+                if let lim, lim < 1 {
+                    Rectangle().fill(Color.primary)
+                        .frame(width: max(1.2, height * 0.1), height: tickH)
+                        .offset(x: w * lim - 0.6)
+                }
+            }
+            .frame(width: w, height: tickH)
+        }
+        .fixedSize()
+    }
+
+    /// Semicircle gauge with the number tucked into the arc.
+    private var gauge: some View {
+        let w = height * 1.7
+        let lw = max(1.8, height * 0.17)
+        return ZStack(alignment: .bottom) {
+            BatteryGaugeArc(to: 1).stroke(Color.primary.opacity(0.22), style: StrokeStyle(lineWidth: lw, lineCap: .round))
+            BatteryGaugeArc(to: max(0.03, p))
+                .stroke(tone == .red ? levelColor : Color.primary, style: StrokeStyle(lineWidth: lw, lineCap: .round))
+            HStack(spacing: 0) {
+                if isCharging { BatteryBoltShape().fill(Color.primary).frame(width: height * 0.26, height: height * 0.4) }
+                Text("\(pct)").font(.system(size: height * 0.62, weight: .bold)).monospacedDigit()
+            }
+        }
+        .padding(lw / 2)
+        .frame(width: w, height: w / 2 + lw)
+        .fixedSize()
+    }
+
+    private var boltText: some View {
+        HStack(spacing: 1) {
+            Text("\(pct)").font(.system(size: height * 1.05, weight: .semibold)).monospacedDigit()
+            Text("%").font(.system(size: height * 0.72, weight: .semibold)).opacity(0.7)
+            if isCharging {
+                BatteryBoltShape().fill(Color.primary).frame(width: height * 0.42, height: height * 0.75)
+            } else if isPluggedIn {
+                Image(systemName: "powerplug.fill").font(.system(size: height * 0.5, weight: .bold))
+            }
+        }
+        .foregroundStyle(textColor)
+        .fixedSize()
+    }
+
+    /// Chunky condensed digits with a tiny raised percent sign.
+    private var bigDigits: some View {
+        HStack(alignment: .top, spacing: 0) {
+            Text("\(pct)")
+                .font(.system(size: height * 1.3, weight: .heavy).width(.compressed))
+                .monospacedDigit()
+            Text("%").font(.system(size: height * 0.55, weight: .bold)).opacity(0.65).padding(.top, height * 0.12)
+        }
+        .foregroundStyle(textColor)
+        .fixedSize()
+    }
+
     /// Bolt / plug + number, in the given color (drawn twice by `dualText`).
     private func insideContent(_ color: Color, suffix: String) -> some View {
         HStack(spacing: height * 0.04) {
@@ -431,6 +588,7 @@ struct BatteryGlyph: View {
 enum BatteryGlyphStyle: String, CaseIterable, Identifiable {
     case classic, pill, ring, number
     case vertical, segments, orb, line, liquid, inside, dots
+    case watts, temperature, timeLeft, health, cycles, limit, gauge, boltText, bigDigits
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -445,13 +603,47 @@ enum BatteryGlyphStyle: String, CaseIterable, Identifiable {
         case .liquid: "Liquid"
         case .inside: "iOS style"
         case .dots: "Dots"
+        case .watts: "Power (watts)"
+        case .temperature: "Temperature"
+        case .timeLeft: "Time left"
+        case .health: "Health"
+        case .cycles: "Cycle count"
+        case .limit: "Charge limit bar"
+        case .gauge: "Gauge"
+        case .boltText: "Percent + bolt"
+        case .bigDigits: "Big digits"
+        }
+    }
+
+    var blurb: String {
+        switch self {
+        case .classic: "The familiar outline that fills with charge"
+        case .pill: "Solid rounded bar"
+        case .ring: "Ring that fills, bolt in the middle"
+        case .number: "Just the percentage, no icon"
+        case .vertical: "Upright battery, fills from the bottom"
+        case .segments: "Five bars, one per 20%"
+        case .orb: "Round disc that fills from the bottom"
+        case .line: "Percentage with a thin bar underneath"
+        case .liquid: "Glass with a wavy liquid level"
+        case .inside: "Number inside the fill, like iOS"
+        case .dots: "Ten dots, one per 10%"
+        case .watts: "Live power: + while charging, \u{2212} while draining"
+        case .temperature: "Battery temperature, warm tones when hot"
+        case .timeLeft: "Only the time to empty or to full"
+        case .health: "Maximum capacity vs. when new"
+        case .cycles: "Charge cycles used so far"
+        case .limit: "Percent and bar with a tick at your charge limit"
+        case .gauge: "Half-circle gauge with the number inside"
+        case .boltText: "Percentage that shows a bolt while charging"
+        case .bigDigits: "Large compact digits for a tiny footprint"
         }
     }
 
     /// The glyph already shows the percentage, so the menu bar skips the separate "72%" text.
     var includesPercent: Bool {
         switch self {
-        case .number, .line, .liquid, .inside: true
+        case .number, .line, .liquid, .inside, .watts, .temperature, .timeLeft, .health, .cycles, .limit, .gauge, .boltText, .bigDigits: true
         default: false
         }
     }
@@ -460,7 +652,9 @@ enum BatteryGlyphStyle: String, CaseIterable, Identifiable {
     var compactStyle: BatteryGlyphStyle {
         switch self {
         case .number, .inside: .classic
-        case .line, .liquid: .pill
+        case .line, .liquid, .limit: .pill
+        case .watts, .temperature, .timeLeft, .health, .cycles, .boltText, .bigDigits: .classic
+        case .gauge: .ring
         default: self
         }
     }
@@ -472,6 +666,9 @@ enum BatteryGlyphStyle: String, CaseIterable, Identifiable {
         case .line, .liquid: 14
         case .inside: 13
         case .classic, .pill, .segments, .dots, .number: compact ? 9 : 11
+        case .watts, .temperature, .timeLeft, .health, .cycles, .boltText, .bigDigits: 11
+        case .limit: 12
+        case .gauge: 13
         }
     }
 }
