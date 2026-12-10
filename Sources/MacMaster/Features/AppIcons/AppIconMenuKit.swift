@@ -41,6 +41,7 @@ enum AppIconKeys {
     static let devices = "mm.icons.devices"
     static let guardStatus = "mm.icons.guard"
     static let quickActions = "mm.icons.quickActions"
+    static let strip = "mm.icons.strip"
 
     static func isOn(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }
 }

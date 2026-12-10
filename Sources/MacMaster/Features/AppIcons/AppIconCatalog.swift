@@ -128,7 +128,7 @@ enum AppIconCatalog {
                 hiddenReason: m == .battery ? {
                     BatteryMonitor.shared.reading.isPresent ? nil : "Not shown: this Mac has no battery."
                 } : nil,
-                options: m == .battery ? AppIconOptions(section: .battery)
+                options: m == .battery ? AppIconOptions(section: .battery, anchor: "battery.menubar")
                                        : AppIconOptions(section: .stats, anchor: "stats.menubar"),
                 isOn: { StatsSettings.enabled(m) },
                 // The stats controller watches UserDefaults and adds or removes the item within a moment.
@@ -137,9 +137,14 @@ enum AppIconCatalog {
         out.append(AppIconSpec(
             id: "wifi", title: "Wi-Fi", blurb: "Signal and speed; click for details and nearby networks.",
             symbol: "wifi", group: .system, apple: .wifi,
-            options: AppIconOptions(section: .wifi),
+            options: AppIconOptions(section: .wifi, anchor: "wifi.iconstyle"),
             isOn: { WiFiSettings.enabled },
             set: { d.set($0, forKey: WiFiSettings.enabledKey); WiFiMenuBar.shared.update() }))
+        out.append(AppIconSpec(
+            id: "strip", title: "Compact strip", blurb: "Battery, Wi-Fi and CPU in one small icon. Saves notch space.",
+            symbol: "square.split.2x1", group: .system,
+            isOn: { AppIconKeys.isOn(AppIconKeys.strip) },
+            set: { d.set($0, forKey: AppIconKeys.strip); CompactStripMenuBar.shared.update() }))
         return out
     }()
 
@@ -235,5 +240,6 @@ enum AppIconCatalog {
         QuickActionsMenuBar.shared.update()
         GuardMenuBar.shared.update()
         DeviceBatteryMenuBar.shared.update()
+        CompactStripMenuBar.shared.update()
     }
 }

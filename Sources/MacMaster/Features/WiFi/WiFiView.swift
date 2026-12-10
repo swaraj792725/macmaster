@@ -56,7 +56,7 @@ struct WiFiSettingsCard: View {
                     Toggle("", isOn: $publicIP).toggleStyle(.mmSwitch).labelsHidden()
                 }
             }
-            iconStyles
+            iconStyles.searchAnchor("wifi.iconstyle")
         }
         .onChange(of: enabled) { _, _ in WiFiMenuBar.shared.update() }
         .onChange(of: styleRaw) { _, _ in WiFiMenuBar.shared.update() }
@@ -87,7 +87,9 @@ private struct WiFiStyleTile: View {
         let l = model.link
         if l.isConnected {
             var s = WiFiBarState.make(link: l, style: style)
-            if style == .ping, s.pingMs == nil { s.pingMs = 14 }
+            let smp = WiFiBarState.sample(style: style)
+            if style.usesPing, s.pingMs == nil, !s.pingFailed { s.pingMs = 14; if s.net == 0 { s.net = 1 } }
+            if s.spark.isEmpty { s.spark = smp.spark }
             return s
         }
         return WiFiBarState.sample(style: style)

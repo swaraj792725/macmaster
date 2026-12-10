@@ -7,6 +7,7 @@ import CoreWLAN
 enum WiFiIconStyle: String, CaseIterable, Identifiable {
     case classic, bars, colorful, dotName, speed, wifiSpeed, wifiDbm
     case pill, ring, band, ping, lock, activity
+    case initials, sparkline, word, dbmBar, channel, latency, twoDot, dot
     var id: String { rawValue }
 
     var title: String {
@@ -24,6 +25,14 @@ enum WiFiIconStyle: String, CaseIterable, Identifiable {
         case .ping: "Wi-Fi + ping"
         case .lock: "Secure arcs"
         case .activity: "Activity"
+        case .initials: "Network badge"
+        case .sparkline: "Traffic sparkline"
+        case .word: "Quality word"
+        case .dbmBar: "Signal meter"
+        case .channel: "Band + channel"
+        case .latency: "Latency dot"
+        case .twoDot: "Router + internet"
+        case .dot: "Minimal dot"
         }
     }
 
@@ -42,15 +51,27 @@ enum WiFiIconStyle: String, CaseIterable, Identifiable {
         case .ping: "Arcs with latency, checked every 30 s"
         case .lock: "Arcs with a padlock for secure or open networks"
         case .activity: "Arcs with live upload and download arrows"
+        case .initials: "Network initials in a badge, with signal bars"
+        case .sparkline: "Arcs with a tiny graph of recent traffic"
+        case .word: "Excellent, Good, Fair or Weak in plain words"
+        case .dbmBar: "dBm value over a fill meter"
+        case .channel: "Band over channel number, e.g. 5G / 36"
+        case .latency: "Status dot with the internet latency in ms"
+        case .twoDot: "Two dots: is the router OK, is the internet OK"
+        case .dot: "One small dot, colored by signal quality"
         }
     }
 
     /// Monochrome styles are rendered as template images so macOS tints them for the menu bar.
-    var isTemplate: Bool { ![.colorful, .dotName, .pill, .ring].contains(self) }
+    var isTemplate: Bool { ![.colorful, .dotName, .pill, .ring, .latency, .twoDot, .dot].contains(self) }
     /// Styles whose image changes with live throughput.
-    var showsSpeed: Bool { self == .speed || self == .wifiSpeed || self == .activity }
+    var showsSpeed: Bool { self == .speed || self == .wifiSpeed || self == .activity || self == .sparkline }
     /// Styles that print the network name (so a name change must redraw).
-    var showsName: Bool { self == .dotName || self == .pill }
+    var showsName: Bool { self == .dotName || self == .pill || self == .initials }
+    /// Styles that print the raw signal in dBm (it jitters, so only these redraw for it).
+    var showsDbm: Bool { self == .wifiDbm || self == .dbmBar }
+    /// Styles that use the single slow internet probe (one ping every 30 s, only while such a style is in the menu bar).
+    var usesPing: Bool { self == .ping || self == .latency || self == .twoDot }
 }
 
 enum WiFiSettings {
