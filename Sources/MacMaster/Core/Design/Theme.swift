@@ -74,7 +74,7 @@ enum Theme {
         static let disk    = Theme.accent
         static let network = Theme.accent
         static let gpu     = Theme.accent
-        static let thermal = Color(hex: 0xF0900A)
+        static let thermal = Color.primary.opacity(0.45)
     }
 
     static let good = Color(hex: 0x30B455)

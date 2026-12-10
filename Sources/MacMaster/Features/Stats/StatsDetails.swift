@@ -67,12 +67,11 @@ struct StatsCoreGrid: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 30, maximum: 44), spacing: 6)], spacing: 8) {
             ForEach(Array(perCore.enumerated()), id: \.offset) { i, v in
                 let label = i < labels.count ? labels[i] : "Core \(i + 1)"
-                let color = StatsCoreLabels.isEfficiency(label) ? Theme.Palette.network : Theme.Palette.cpu
+                let color = StatsCoreLabels.isEfficiency(label) ? Color.primary.opacity(0.45) : Theme.accent
                 VStack(spacing: 3) {
                     ZStack(alignment: .bottom) {
                         Capsule().fill(.quaternary)
-                        Capsule().fill(LinearGradient(colors: [v > 0.85 ? Color(hex: 0xEF4444) : color, color.opacity(0.65)],
-                                                      startPoint: .top, endPoint: .bottom))
+                        Capsule().fill(color)
                             .frame(height: max(4, barHeight * min(1, v)))
                             .animation(.smooth(duration: 0.4), value: v)
                     }
@@ -99,9 +98,9 @@ struct StatsMemoryDetail: View {
             StatsStackedBar(segments: [
                 .init(label: "App", value: Double(mem.app), color: Theme.Palette.memory),
                 .init(label: "Wired", value: Double(mem.wired), color: Theme.Palette.thermal),
-                .init(label: "Compressed", value: Double(mem.compressed), color: Theme.Palette.gpu),
-                .init(label: "Cached", value: Double(cached), color: Theme.Palette.cpu.opacity(0.7)),
-                .init(label: "Free", value: Double(mem.free - cached), color: Color.gray.opacity(0.35)),
+                .init(label: "Compressed", value: Double(mem.compressed), color: Theme.accent.opacity(0.5)),
+                .init(label: "Cached", value: Double(cached), color: Color.primary.opacity(0.25)),
+                .init(label: "Free", value: Double(mem.free - cached), color: Color.primary.opacity(0.1)),
             ])
             HStack {
                 Label("Swap used", systemImage: "arrow.left.arrow.right").foregroundStyle(.secondary)

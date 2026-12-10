@@ -3,8 +3,9 @@ import SwiftUI
 // MARK: - Palette
 
 enum BatteryPalette {
-    static let green = [Color(hex: 0x4ADE80), Color(hex: 0x16A34A)]
-    static let yellow = [Color(hex: 0xFDE047), Color(hex: 0xF59E0B)]
+    // Neutral grey fill; only a low battery gets color (red).
+    static let green = [Color(white: 0.66), Color(white: 0.50)]
+    static let yellow = [Color(white: 0.66), Color(white: 0.50)]
     static let red = [Color(hex: 0xFB7185), Color(hex: 0xDC2626)]
 
     enum Tone { case green, yellow, red }
@@ -30,9 +31,7 @@ enum BatteryPalette {
     /// Battery temperature color (°C).
     static func temperature(_ c: Double) -> Color {
         switch c {
-        case ..<28: return Color(hex: 0x38BDF8)
-        case ..<36: return Color(hex: 0x22C55E)
-        case ..<40: return Color(hex: 0xEAB308)
+        case ..<40: return Color.secondary
         case ..<45: return Color(hex: 0xF97316)
         default: return Color(hex: 0xEF4444)
         }
@@ -119,7 +118,7 @@ struct BatteryGlyph: View {
     /// Flat level color for glyphs made of many small parts.
     private var levelColor: Color { fillColors.last ?? .green }
     /// Text/mark color that stays readable on top of the colored fill (dark on yellow, white otherwise).
-    private var onFill: Color { tint == nil && tone == .yellow ? Color(hex: 0x422006) : .white }
+    private var onFill: Color { .white }
     private var fillGradient: LinearGradient {
         LinearGradient(colors: fillColors, startPoint: .top, endPoint: .bottom)
     }
@@ -356,9 +355,8 @@ struct BatteryGlyph: View {
         let corner = height * 0.3
         let inverse: Color = scheme == .dark ? .black : .white
         let red = tone == .red
-        let yellow = lowPower && !isCharging && !red
-        let fill: Color = tint ?? (isCharging ? Color(hex: 0x22C55E) : red ? Color(hex: 0xEF4444) : yellow ? Color(hex: 0xFACC15) : Color.primary)
-        let knock: Color = tint != nil || isCharging || red ? .white : yellow ? Color(hex: 0x422006) : inverse
+        let fill: Color = tint ?? (red ? Color(hex: 0xEF4444) : Color.primary)
+        let knock: Color = tint != nil || red ? .white : inverse
         let fw = max(height * 0.5, w * p)
         return HStack(spacing: height * 0.04) {
             ZStack(alignment: .leading) {
