@@ -4,6 +4,16 @@ All notable changes to MacMaster are listed here. Versions follow [Semantic Vers
 The app reads this file for its "What's New" window, so keep the format: `## [x.y.z] - YYYY-MM-DD`,
 then `### Group` headings with `- ` bullets.
 
+## [0.6.1] - 2026-12-10
+
+### Added
+- **Battery: time on battery.** Today on battery, time since unplugged, average drain per hour, longest unplugged stretch this week, how long a full charge lasts, when you will reach 20%, and time spent above 90% this week.
+- **Battery: biggest energy users.** Top apps by energy while on battery, today or the last 7 days. Helper processes count toward their app. Collected only while unplugged and kept on this Mac.
+- **Battery menu bar icon settings on the Battery page.** On/off, a style gallery with live previews, time left and "Hide until it matters" (shows only while charging or at 30% or below). Options on MacMaster Icons now jumps straight to the Battery and Wi-Fi icon styles.
+- **9 new battery icon styles:** watts, temperature, time left, health, cycles, charge-limit bar, gauge, percent + bolt and big digits.
+- **8 new Wi-Fi icon styles:** network badge, traffic sparkline, quality word, signal meter, band + channel, latency dot, router + internet and minimal dot.
+- **Compact strip.** One small menu bar icon with battery, Wi-Fi and CPU, in the order you choose. Saves space next to the notch.
+
 ## [0.6.0] - 2026-12-10
 
 ### Added
