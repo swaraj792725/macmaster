@@ -4,7 +4,7 @@ All notable changes to MacMaster are listed here. Versions follow [Semantic Vers
 The app reads this file for its "What's New" window, so keep the format: `## [x.y.z] - YYYY-MM-DD`,
 then `### Group` headings with `- ` bullets.
 
-## [0.6.0] - 2026-12-09
+## [0.6.0] - 2026-12-10
 
 ### Added
 - **Performance Guard.** Keeps your Mac from lagging and heating up. When the Mac gets warm or the CPU stays maxed out, heavy background apps are slowed (lower priority first, short pauses only when it is really hot) and put back as soon as things calm down or you switch to them. The app you are using, music, calls, full-screen apps and system processes are never touched. Off, Balanced or Cool & Quiet, with a never-slow list and an activity log.
