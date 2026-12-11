@@ -80,6 +80,12 @@ struct PermissionsRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(compact ? 2 : nil)
                     .fixedSize(horizontal: false, vertical: true)
+                if !granted && !compact {
+                    Text(permissionHint)
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if let note {
                     Label(note, systemImage: "exclamationmark.triangle.fill")
                         .font(compact ? .caption : .callout)
@@ -97,6 +103,16 @@ struct PermissionsRow: View {
             trailing
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var permissionHint: String {
+        let base = "In System Settings: \(permission.settingsPath)."
+        switch permission {
+        case .accessibility, .screenRecording, .fullDiskAccess:
+            return base + " Switch MacMaster on. If it isn't listed, press \(permission.actionTitle) again or add it with the + button."
+        default:
+            return base
+        }
     }
 
     @ViewBuilder private var trailing: some View {

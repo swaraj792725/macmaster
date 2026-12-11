@@ -69,6 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !Services.isSnapshotRun { MainStatusItem.shared.update() }
         DebugSnapshot.runIfRequested()
         if !Services.isSnapshotRun { Onboarding.showIfNeeded() }
+        if !Services.isSnapshotRun && !Onboarding.isNeeded { Permissions.registerAccessibilityAfterUpdate() }
         NotificationCenter.default.addObserver(forName: Onboarding.preferencesChanged, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { MainStatusItem.shared.update() }
         }

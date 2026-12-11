@@ -71,7 +71,7 @@ struct PermissionsView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Text("Menu Bar").font(.system(size: 16, weight: .semibold))
-                    StatusPill(text: allowed == nil ? "Checking" : ok ? "Allowed" : "Hidden by macOS",
+                    StatusPill(text: allowed == nil ? "Unknown" : ok ? "Allowed" : "Hidden by macOS",
                                color: allowed == nil ? Color.secondary : ok ? Color(hex: 0x30D158) : Color(hex: 0xFF453A))
                 }
                 Text(ok ? "macOS lets MacMaster's icons into the menu bar (System Settings › Menu Bar › Allow in the Menu Bar)."

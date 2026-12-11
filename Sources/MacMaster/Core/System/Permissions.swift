@@ -124,6 +124,23 @@ enum Permission: String, CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
+    /// Where the switch lives in System Settings, for people who go there by hand.
+    var settingsPath: String {
+        let newNames = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+        switch self {
+        case .accessibility:
+            return newNames ? "Privacy & Security › Device Control and Data Access" : "Privacy & Security › Accessibility"
+        case .screenRecording: return "Privacy & Security › Screen & System Audio Recording"
+        case .fullDiskAccess: return "Privacy & Security › Full Disk Access"
+        case .notifications: return "Notifications › MacMaster"
+        case .location: return "Privacy & Security › Location Services"
+        case .calendars: return "Privacy & Security › Calendars"
+        case .microphone: return "Privacy & Security › Microphone"
+        case .camera: return "Privacy & Security › Camera"
+        case .speechRecognition: return "Privacy & Security › Speech Recognition"
+        }
+    }
+
     var settingsURL: URL {
         let base = "x-apple.systempreferences:com.apple.preference.security?"
         switch self {
@@ -176,7 +193,7 @@ enum Permissions {
             }
         }
         guard mediaCanPrompt(p) else {
-            if !isGranted(p) { NSWorkspace.shared.open(p.settingsURL) }
+            openSettings(p)
             done(isGranted(p))
             return
         }
@@ -191,35 +208,79 @@ enum Permissions {
     /// Number of permissions currently granted.
     static var grantedCount: Int { Permission.core.filter(isGranted).count }
 
+    /// Asks macOS for a permission. Every path ends somewhere visible: the system prompt when macOS can still
+    /// show one, otherwise the right System Settings pane. A permission that is already granted is left alone.
     static func request(_ p: Permission) {
+        bringToFront()
         if p == .notifications { requestNotifications(); return }
         if p == .location { requestLocation(); return }
         if p == .calendars { requestCalendars(); return }
         if Permission.onDemand.contains(p) { requestMedia(p); return }
-        if !isGranted(p) { resetStaleEntry(p) }
         switch p {
         case .accessibility:
+            // Registers MacMaster in the list (System Settings › Privacy & Security › Accessibility, called
+            // "Device Control and Data Access" on newer macOS) and shows the prompt when macOS still allows one.
+            // macOS shows that prompt only once per app, so open the pane too: the switch is always one click away.
             let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-            _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+            if AXIsProcessTrustedWithOptions([key: true] as CFDictionary) { return }
+            openSettings(p, after: 0.8)
         case .screenRecording:
-            if !CGRequestScreenCaptureAccess() { NSWorkspace.shared.open(p.settingsURL) }
+            // Also registers MacMaster in the list. The prompt appears only the first time.
+            if CGPreflightScreenCaptureAccess() { return }
+            _ = CGRequestScreenCaptureAccess()
+            openSettings(p, after: 0.8)
         case .fullDiskAccess:
-            NSWorkspace.shared.open(p.settingsURL)
+            openSettings(p)
         case .notifications, .location, .calendars, .microphone, .camera, .speechRecognition:
             break
         }
     }
 
+    /// Opens the permission's pane in System Settings, now or after a short pause (so a system prompt that
+    /// is about to appear isn't covered). Skipped if the permission was granted in the meantime.
+    static func openSettings(_ p: Permission, after delay: Double = 0) {
+        let open = {
+            guard !isGranted(p) else { return }
+            if !NSWorkspace.shared.open(p.settingsURL) {
+                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security")!)
+            }
+        }
+        if delay <= 0 { open() } else { DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: open) }
+    }
+
+    /// MacMaster usually runs without a Dock icon; system prompts from a background app can open behind
+    /// other windows or not at all. Bring it forward first.
+    private static func bringToFront() {
+        DispatchQueue.main.async { NSApp.activate(ignoringOtherApps: true) }
+    }
+
+    /// After an install or update, macOS may have no working Accessibility entry for this build. Once per
+    /// version, ask macOS to list MacMaster (and show its prompt if it still will). Never opens Settings by itself.
+    static func registerAccessibilityAfterUpdate() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
+        let key = "mm.perm.axRegisteredBuild"
+        guard UserDefaults.standard.string(forKey: key) != version else { return }
+        UserDefaults.standard.set(version, forKey: key)
+        guard !AXIsProcessTrusted() else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            bringToFront()
+            let k = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+            _ = AXIsProcessTrustedWithOptions([k: true] as CFDictionary)
+        }
+    }
+
     /// Accessibility is on in System Settings but doesn't work for this build: drop the stale entry and ask again.
     static func repairAccessibility() {
+        bringToFront()
         resetStaleEntry(.accessibility)
         let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
-        NSWorkspace.shared.open(Permission.accessibility.settingsURL)
+        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)   // adds MacMaster back to the list
+        openSettings(.accessibility, after: 0.8)
     }
 
     /// A grant made for an older build (different signature) still shows "on" in System Settings
     /// but never matches this binary. Clearing our own entry lets macOS add a fresh one.
+    /// Only for the explicit Fix action: resetting on every Grant removed MacMaster from the list.
     private static func resetStaleEntry(_ p: Permission) {
         let service: String
         switch p {
@@ -341,13 +402,15 @@ enum Permissions {
 
     private static func requestNotifications() {
         guard canUseNotificationCenter else { NSWorkspace.shared.open(Permission.notifications.settingsURL); return }
-        if notificationState.canPrompt {
-            Task.detached {
+        Task.detached {
+            // The cached state may be stale (first call, or changed in Settings): read it fresh before deciding.
+            await refreshNotificationStatus()
+            if notificationsCanPrompt {
                 _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
                 await refreshNotificationStatus()
+            } else if !notificationState.granted {
+                await MainActor.run { NSWorkspace.shared.open(Permission.notifications.settingsURL) }
             }
-        } else {
-            NSWorkspace.shared.open(Permission.notifications.settingsURL)
         }
     }
 
@@ -365,10 +428,13 @@ enum Permissions {
     static var locationCanPrompt: Bool { locationStatus == .notDetermined }
 
     private static func requestLocation() {
-        if locationCanPrompt {
-            Task { @MainActor in LocationAuthorizer.shared.requestWhenInUse() }
-        } else {
-            NSWorkspace.shared.open(Permission.location.settingsURL)
+        // No prompt can appear while Location Services is off for the whole Mac: go to the pane with both switches.
+        guard locationCanPrompt else { openSettings(.location); return }
+        Task.detached {
+            let servicesOn = CLLocationManager.locationServicesEnabled()   // blocking; kept off the main thread
+            await MainActor.run {
+                if servicesOn { LocationAuthorizer.shared.requestWhenInUse() } else { openSettings(.location) }
+            }
         }
     }
 
@@ -383,7 +449,7 @@ enum Permissions {
     static var calendarsCanPrompt: Bool { EKEventStore.authorizationStatus(for: .event) == .notDetermined }
 
     private static func requestCalendars() {
-        guard calendarsCanPrompt else { NSWorkspace.shared.open(Permission.calendars.settingsURL); return }
+        guard calendarsCanPrompt else { openSettings(.calendars); return }
         Task { @MainActor in
             _ = await CalendarEvents.shared.requestAccess()
             NotificationCenter.default.post(name: .calendarAuthorizationChanged, object: nil)
