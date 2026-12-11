@@ -13,7 +13,7 @@ enum AppSearchIndex {
         + updatesEntries + soundEntries + captureEntries + commandBarEntries + diskMapEntries + portsEntries
         + timerEntries + notesEntries + teleprompterEntries + privacyGuardEntries + dictationEntries
         + windowExtrasEntries + clipboardExtrasEntries + devToolsEntries + guardEntries
-        + batteryInsightEntries + menuBarIconStyleEntries
+        + batteryInsightEntries + menuBarIconStyleEntries + remoteScreenEntries
 
     // MARK: Clean & Optimize
 
@@ -294,6 +294,19 @@ enum AppSearchIndex {
         SearchEntry(.battery, crumb: "Time on battery", "Battery forecast", "reach 20% around full charge lasts hours"),
         SearchEntry(.battery, crumb: "Time on battery", "Time above 90% this week", "charge habit charge limit"),
         SearchEntry(.battery, crumb: "Energy users", "Biggest energy users this week", "apps battery drain cpu helper processes today 7 days"),
+    ]
+
+    // MARK: Remote Screen
+
+    private static let remoteScreenEntries: [SearchEntry] = [
+        SearchEntry(.remote, crumb: "Sharing", "Start Remote Screen", "share screen browser phone ipad pin qr url remote desktop"),
+        SearchEntry(.remote, crumb: "Sharing", "Allow control", "mouse keyboard remote control viewer"),
+        SearchEntry(.remote, crumb: "Sharing", "Ask before each connection", "allow deny approve viewer alert"),
+        SearchEntry(.remote, crumb: "Sharing", "Stop when idle", "auto stop timeout minutes"),
+        SearchEntry(.remote, crumb: "Picture", "Remote Screen frame rate and size", "fps scale quality port display"),
+        SearchEntry(.remote, crumb: "Remote display", "Open Screen Sharing", "connect to another mac vnc"),
+        SearchEntry(.remote, crumb: "Remote display", "Sharing settings", "remote management screen sharing general sharing"),
+        SearchEntry(.remote, crumb: "Remote display", "Sidecar", "ipad second display displays settings"),
     ]
 }
 
