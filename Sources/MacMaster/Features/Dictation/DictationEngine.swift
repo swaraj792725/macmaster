@@ -341,8 +341,8 @@ final class DictationEngine {
         }
         guard Permissions.isGranted(.accessibility) else {
             DictationInserter.copy(text)
-            lastError = "Accessibility is off, so the text was copied but not pasted. Allow it in System Settings › Privacy & Security."
-            if useHUD { hud.showError("Copied. Allow Accessibility to paste automatically.") }
+            lastError = "Accessibility is off, so the text was copied but not pasted. Turn on MacMaster under Device Control and Data Access in System Settings › Privacy & Security."
+            if useHUD { hud.showError("Copied. Allow Device Control to paste automatically.") }
             return
         }
         DictationInserter.paste(text)

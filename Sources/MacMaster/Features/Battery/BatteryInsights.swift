@@ -20,7 +20,13 @@ struct BatteryTimeStats {
         let startOfDay = Calendar.current.startOfDay(for: Date())
         var run = 0.0
         var todayDrop = 0.0, todaySecs = 0.0, weekDrop = 0.0, weekSecs = 0.0
-        func onBattery(_ p: BatteryPoint) -> Bool { !p.isCharging && p.watts < -0.1 && p.percent < 0.995 }
+        // Plugged in but held (charge limit, optimized charging) reads as "not charging" with a tiny
+        // negative flow, so use the recorded power source; old points without it need a clearer drain.
+        func onBattery(_ p: BatteryPoint) -> Bool {
+            if p.isCharging || p.percent >= 0.995 { return false }
+            if let plugged = p.isPluggedIn { return !plugged && p.watts < -0.1 }
+            return p.watts < -0.5
+        }
 
         for (a, b) in zip(pts, pts.dropFirst()) {
             let dt = b.date.timeIntervalSince(a.date)
