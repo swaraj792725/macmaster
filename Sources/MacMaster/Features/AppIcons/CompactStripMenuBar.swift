@@ -78,6 +78,8 @@ private struct CompactStripView: View {
     var body: some View {
         let shown = model.parts.filter { $0 != .battery || model.hasBattery }
         HStack(spacing: 6) {
+            // Never an empty item: a battery-only strip on a Mac without a battery shows a plug.
+            if shown.isEmpty { Image(systemName: "powerplug").font(.system(size: 12, weight: .medium)) }
             ForEach(Array(shown.enumerated()), id: \.offset) { i, part in
                 if i > 0 { Capsule().fill(Color.primary.opacity(0.25)).frame(width: 1, height: 11) }
                 partView(part)

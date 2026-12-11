@@ -78,13 +78,19 @@ final class StatsMenuBarController: NSObject, NSPopoverDelegate {
         timer = t
     }
 
+    private var batteryLowShown = false
+
     private func wanted(_ m: StatsModule) -> Bool {
         guard StatsSettings.enabled(m) else { return false }
         if m == .battery {
             let r = BatteryMonitor.shared.reading
             guard r.isPresent, !AppleMenuExtras.suppresses(.battery) else { return false }
             // Optional notch saver: only show while charging or low.
-            if UserDefaults.standard.bool(forKey: StatsSettings.batteryAutoHideKey), !r.isCharging, r.percent > 0.3 { return false }
+            // Shows at 30% or below and stays until 33%, so it doesn't flicker while the level hovers at 30%.
+            if UserDefaults.standard.bool(forKey: StatsSettings.batteryAutoHideKey), !r.isCharging {
+                batteryLowShown = r.percent <= (batteryLowShown ? 0.33 : 0.3)
+                return batteryLowShown
+            }
             return true
         }
         return true
