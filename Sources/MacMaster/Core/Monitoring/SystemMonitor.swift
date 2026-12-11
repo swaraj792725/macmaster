@@ -128,6 +128,8 @@ struct BatteryPoint: Codable, Identifiable, Sendable {
     let isCharging: Bool
     let watts: Double
     let temperature: Double?
+    /// Nil in history saved before this field existed.
+    var isPluggedIn: Bool? = nil
     var id: Date { date }
 }
 
@@ -173,7 +175,8 @@ final class BatteryMonitor {
     private func record() {
         guard reading.isPresent else { return }
         history.append(BatteryPoint(date: Date(), percent: reading.percent, isCharging: reading.isCharging,
-                                    watts: reading.batteryPowerWatts, temperature: reading.temperature))
+                                    watts: reading.batteryPowerWatts, temperature: reading.temperature,
+                                    isPluggedIn: reading.isPluggedIn))
         let cutoff = Date().addingTimeInterval(-7 * 86_400)
         history.removeAll { $0.date < cutoff }
         // Encoding a week of points and writing it is file IO: keep it off the main thread (serial, so writes stay in order).
