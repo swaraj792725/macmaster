@@ -4,15 +4,22 @@ All notable changes to MacMaster are listed here. Versions follow [Semantic Vers
 The app reads this file for its "What's New" window, so keep the format: `## [x.y.z] - YYYY-MM-DD`,
 then `### Group` headings with `- ` bullets.
 
-## [0.6.1] - 2026-12-10
+## [0.6.1] - 2026-12-11
 
 ### Added
+- **Remote Screen.** View this Mac from a phone, tablet or another computer's browser on the same network: press Start, open the address (or scan the QR code) and enter the 6-digit PIN. You approve each viewer, and control with mouse and keyboard is off until you allow it. Works only on your local network, stops by itself when idle, and shows a red menu bar dot while someone is watching. Links to Apple's Screen Sharing and Sidecar for a full remote desktop or a second display.
 - **Battery: time on battery.** Today on battery, time since unplugged, average drain per hour, longest unplugged stretch this week, how long a full charge lasts, when you will reach 20%, and time spent above 90% this week.
 - **Battery: biggest energy users.** Top apps by energy while on battery, today or the last 7 days. Helper processes count toward their app. Collected only while unplugged and kept on this Mac.
 - **Battery menu bar icon settings on the Battery page.** On/off, a style gallery with live previews, time left and "Hide until it matters" (shows only while charging or at 30% or below). Options on MacMaster Icons now jumps straight to the Battery and Wi-Fi icon styles.
 - **9 new battery icon styles:** watts, temperature, time left, health, cycles, charge-limit bar, gauge, percent + bolt and big digits.
 - **8 new Wi-Fi icon styles:** network badge, traffic sparkline, quality word, signal meter, band + channel, latency dot, router + internet and minimal dot.
 - **Compact strip.** One small menu bar icon with battery, Wi-Fi and CPU, in the order you choose. Saves space next to the notch.
+
+### Fixed
+- **Permissions: Grant always does something.** It shows the macOS prompt when macOS still allows one and otherwise opens the right System Settings page. Grant no longer removes MacMaster from the Accessibility list, and each missing permission says where to find its switch (on macOS 27 Accessibility is called "Device Control and Data Access").
+- Time on battery no longer counts time plugged in while charging is paused (charge limit or optimized charging).
+- Screen Time, Printers & Scanners and Storage links in the Command Bar open the right System Settings page.
+- "Hide until it matters" no longer flickers the battery icon at 30%, and the compact strip is never an empty item on a Mac without a battery.
 
 ## [0.6.0] - 2026-12-10
 
