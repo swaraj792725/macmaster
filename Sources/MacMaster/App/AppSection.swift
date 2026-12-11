@@ -7,7 +7,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     case stats, health, `guard`, battery, power, wifi, sound
     case mouse, keyboard, windows, tiling
     case appicons, menubar, controlcenter, clock
-    case commandbar, capture, tools, shelf
+    case commandbar, capture, tools, shelf, remote
     case permissions
 
     var id: String { rawValue }
@@ -38,6 +38,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .wifi: "Wi-Fi"
         case .controlcenter: "Apple's Menu Bar Icons"
         case .clock: "Clock"
+        case .remote: "Remote Screen"
         case .permissions: "Permissions"
         }
     }
@@ -68,6 +69,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .wifi: "wifi"
         case .controlcenter: "switch.2"
         case .clock: "clock.fill"
+        case .remote: "display"
         case .permissions: "lock.shield.fill"
         }
     }
@@ -99,6 +101,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .wifi: "Signal, speed, addresses and nearby networks"
         case .controlcenter: "Replace or hide Apple's own Control Center, Wi-Fi and clock icons"
         case .clock: "MacMaster's own clock: calendar, world time and time zone"
+        case .remote: "View and control this Mac from a browser on your network"
         case .permissions: "What MacMaster can access, and why"
         }
     }
@@ -129,6 +132,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .wifi: Theme.Palette.blue
         case .controlcenter: Theme.Palette.indigo
         case .clock: Theme.Palette.orange
+        case .remote: Theme.Palette.gray
         case .permissions: Theme.Palette.blue
         }
     }
@@ -140,7 +144,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .stats, .health, .guard, .battery, .power, .wifi, .sound: .monitor
         case .mouse, .keyboard, .windows, .tiling: .input
         case .appicons, .menubar, .controlcenter, .clock: .menubar
-        case .commandbar, .capture, .tools, .shelf: .utilities
+        case .commandbar, .capture, .tools, .shelf, .remote: .utilities
         case .permissions: .setup
         }
     }
@@ -172,6 +176,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .wifi: WiFiView()
         case .controlcenter: ControlCenterView()
         case .clock: ClockView()
+        case .remote: RemoteScreenView()
         case .permissions: PermissionsView()
         }
     }
