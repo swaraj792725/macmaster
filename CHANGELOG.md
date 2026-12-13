@@ -4,7 +4,7 @@ All notable changes to MacMaster are listed here. Versions follow [Semantic Vers
 The app reads this file for its "What's New" window, so keep the format: `## [x.y.z] - YYYY-MM-DD`,
 then `### Group` headings with `- ` bullets.
 
-## [0.6.1] - 2026-12-11
+## [0.6.1] - 2026-12-14
 
 ### Added
 - **Remote Screen.** View this Mac from a phone, tablet or another computer's browser on the same network: press Start, open the address (or scan the QR code) and enter the 6-digit PIN. You approve each viewer, and control with mouse and keyboard is off until you allow it. Works only on your local network, stops by itself when idle, and shows a red menu bar dot while someone is watching. Links to Apple's Screen Sharing and Sidecar for a full remote desktop or a second display.
