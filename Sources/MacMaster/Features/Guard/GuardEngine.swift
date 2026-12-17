@@ -5,11 +5,12 @@ import os
 private let guardLog = Logger(subsystem: "com.macmaster.app", category: "guard")
 private let defaults = UserDefaults.standard
 
-/// Performance Guard: when the Mac gets hot or maxed out, slows heavy apps the user is not using,
-/// and gives them full speed back when things calm down or the user switches to them.
+/// Performance Guard: keeps the Mac cool and the app in front fast by holding background work to a CPU budget.
 ///
-/// Cheap until needed: every 3 s it reads values `SystemMonitor` already has. Only while a trigger is
-/// active (or something is slowed) does it scan processes per app.
+/// Every 3 s it judges how stressed the Mac is (heat, long heavy load), ranks everything busy by how much it
+/// matters to the user, and shares what is left after the app in front. Work that apps start (builds, tests,
+/// scripts) is judged on its own, even when the app that started it is in front. The result is measured on the next
+/// tick and the shares are corrected. Cheap until needed: processes are scanned only while the Mac is busy.
 @Observable
 @MainActor
 final class GuardEngine {
@@ -46,6 +47,16 @@ final class GuardEngine {
     private(set) var cpuTemperature: Double?
     private(set) var coolingDown = false
 
+    private(set) var stress: GuardStress = .none
+    /// Cores background work may use right now.
+    private(set) var budget = 0.0
+    /// Busy things that are left alone, and why.
+    private(set) var spared: [GuardSpared] = []
+
+    var coreCount: Int { ProcessInfo.processInfo.activeProcessorCount }
+    var wantedCores: Double { slowed.reduce(0) { $0 + $1.wanted } }
+    var usedCores: Double { slowed.reduce(0) { $0 + $1.cpuNow } }
+
     /// One plain sentence for the top of the page.
     var statusSentence: String {
         switch condition {
@@ -53,9 +64,9 @@ final class GuardEngine {
         case .paused: return "Paused while plugged in. Nothing is being slowed."
         default: break
         }
-        let lead = condition == .hot ? "Hot" : condition == .warm ? "Warm" : coolingDown ? "Cooling down" : "Cool"
+        let lead = condition == .hot ? "Hot" : condition == .warm ? "Warm" : condition == .busy ? "Busy" : coolingDown ? "Settling down" : "Cool"
         if slowed.isEmpty { return condition == .cool ? "Cool. Nothing is being slowed." : "\(lead). Nothing to slow right now." }
-        return "\(lead). Slowing \(slowed.count) background app\(slowed.count == 1 ? "" : "s")."
+        return "\(lead). Holding back \(slowed.count) background task\(slowed.count == 1 ? "" : "s")."
     }
 
     var hasBattery: Bool { BatteryMonitor.shared.reading.isPresent }
@@ -69,19 +80,22 @@ final class GuardEngine {
     @ObservationIgnored private var history: [String: [Double]] = [:]      // last few CPU readings per app
     @ObservationIgnored private var lastFront: [String: Date] = [:]        // app id -> last time it was in front
     @ObservationIgnored private var heldOff: [String: Date] = [:]          // released by hand: leave alone until
-    @ObservationIgnored private var lastLevel: [String: (level: GuardLevel, at: Date)] = [:]
-    @ObservationIgnored private var groupIDs: [pid_t: String] = [:]        // pid -> app id from the last scan
-    @ObservationIgnored private var active = false                         // a heat or load trigger is on
-    @ObservationIgnored private var activeSince: Date?
-    @ObservationIgnored private var calmSince: Date?
+    @ObservationIgnored private let scanner = GuardScanner()
+    @ObservationIgnored private var unitIDs: [pid_t: String] = [:]         // app pid -> unit id from the last scan
+    @ObservationIgnored private var stressSince = Date()                   // when the current stress began
+    @ObservationIgnored private var lowerSince: Date?                      // when it started to look better than that
+    @ObservationIgnored private var squeeze = 0.0
+    @ObservationIgnored private var lastApply: Date?
+    @ObservationIgnored private var suppressed = 0.0                       // cores background work would use on top
     @ObservationIgnored private var reason = ""
     @ObservationIgnored private var lastNotified = Date.distantPast
-    @ObservationIgnored private var pids: [String: Set<pid_t>] = [:]       // slowed app id -> processes held
+    @ObservationIgnored private var held: [String: (procs: Set<GuardProc>, noStop: Set<GuardProc>)] = [:]
+    @ObservationIgnored private var follower: Task<Void, Never>?           // catches processes slowed jobs start
 
     private static let interval: TimeInterval = 3
     private static let frontGrace: TimeInterval = 30       // an app you just left is not "in the background" yet
-    private static let minHold: TimeInterval = 15          // time at one level before stepping up or down
-    private static let maxSlowed = 6
+    private static let recent: TimeInterval = 600          // used a moment ago: you are probably coming back
+    private static let maxSlowed = 16
 
     private init() {}
 
@@ -123,15 +137,21 @@ final class GuardEngine {
         activation = nil
         throttler.releaseAll()
         closeAll(note: note)
-        active = false; activeSince = nil; calmSince = nil; coolingDown = false
-        cpuSamples.removeAll(); history.removeAll()
+        resetStress()
+        cpuSamples.removeAll(); history.removeAll(); spared = []
+        scanner.forget()
         condition = .off
+    }
+
+    private func resetStress() {
+        stress = .none; stressSince = Date(); lowerSince = nil; squeeze = 0; suppressed = 0; lastApply = nil; coolingDown = false
     }
 
     private func closeAll(note: String) {
         for s in slowed { close(s.logID, note: note) }
         slowed.removeAll()
-        pids.removeAll()
+        held.removeAll()
+        follower?.cancel(); follower = nil
     }
 
     // MARK: Tick (cheap)
@@ -144,170 +164,199 @@ final class GuardEngine {
         cpuTotal = monitor.cpu.total
         cpuTemperature = monitor.thermal.cpu
         cpuSamples.append((now, cpuTotal))
-        cpuSamples.removeAll { now.timeIntervalSince($0.at) > 15 }
+        cpuSamples.removeAll { now.timeIntervalSince($0.at) > 65 }
 
         if onlyOnBattery, hasBattery, BatteryMonitor.shared.reading.isPluggedIn {
             if !slowed.isEmpty { releaseAll(note: "plugged in") }
-            active = false; activeSince = nil; calmSince = nil; coolingDown = false
+            resetStress()
+            spared = []
             condition = .paused
             return
         }
 
-        evaluateTrigger(now)
+        judge(now)
         refreshCondition()
-        guard active || !slowed.isEmpty, !scanning else { return }
+        // From 40% CPU on, keep readings ready so the first decision is not blind.
+        guard stress > .none || !slowed.isEmpty || cpuTotal >= 0.4, !scanning else {
+            if !scanning, !spared.isEmpty { spared = [] }
+            return
+        }
         scanning = true
         let apps = MemoryScanner.runningApps()
         let front = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
+        let scanner = scanner
         Task { [weak self] in
-            let result = await Task.detached(priority: .utility) {
-                (MemoryScanner.scan(apps: apps, frontPID: front), GuardSignals.read(), ThermalReader.shared.read().cpu)
+            let result = await Task.detached(priority: .userInitiated) {
+                (scanner.scan(apps: apps, frontPID: front), GuardSignals.read(), ThermalReader.shared.read().cpu)
             }.value
             self?.scanning = false
             self?.apply(result.0, signals: result.1, temperature: result.2)
         }
     }
 
-    /// Decides whether the Mac is hot or maxed out, with hysteresis so it does not flap.
-    private func evaluateTrigger(_ now: Date) {
-        let sustained = cpuSamples.filter { now.timeIntervalSince($0.at) <= GuardMode.saturationSeconds + 0.5 }
-        let saturated = sustained.count >= 4 && sustained.allSatisfy { $0.value >= mode.saturation }
-        let temp = cpuTemperature
-        let why: String?
-        if thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue {
-            why = "Mac was hot (\(thermalState.label.lowercased()))"
-        } else if thermalState == .fair {
-            why = "Mac was warm (fair)"
-        } else if let temp, temp >= mode.warmTemperature + 8 {
-            why = "Mac was hot (\(Int(temp)) °C)"
-        } else if let temp, temp >= mode.warmTemperature {
-            why = "Mac was warm (\(Int(temp)) °C)"
-        } else if saturated {
-            why = "CPU was maxed out"
+    /// How stressed the Mac is. Rises at once; falls only after it has looked better for a while, so it does not flap.
+    /// Load counts what is being held back too, else slowing things would look like they had finished.
+    private func judge(_ now: Date) {
+        let extra = suppressed / Double(coreCount)
+        let last10 = cpuSamples.filter { now.timeIntervalSince($0.at) <= GuardMode.saturationSeconds + 0.5 }
+        let maxed = last10.count >= 4 && last10.allSatisfy { $0.value + extra >= mode.saturation }
+        let long = cpuSamples.count >= 15 && cpuSamples.reduce(0) { $0 + $1.value } / Double(cpuSamples.count) + extra >= mode.longLoad
+        let temp = cpuTemperature ?? 0
+        let seen: (GuardStress, String)
+        if thermalState == .critical { seen = (.critical, "Mac was very hot") }
+        else if thermalState == .serious { seen = (.hot, "Mac was hot") }
+        else if temp >= mode.warmTemperature + 8 { seen = (.hot, "Mac was hot (\(Int(temp)) °C)") }
+        else if thermalState == .fair { seen = (.warm, "Mac was warm") }
+        else if temp >= mode.warmTemperature { seen = (.warm, "Mac was warm (\(Int(temp)) °C)") }
+        else if maxed { seen = (.busy, "CPU was maxed out") }
+        else if long { seen = (.busy, "CPU was busy for a while") }
+        else { seen = (.none, "") }
+
+        if seen.0 > stress {
+            stress = seen.0; stressSince = now; lowerSince = nil; reason = seen.1
+        } else if seen.0 == stress {
+            lowerSince = nil
         } else {
-            why = nil
-        }
-        if let why {
-            if !active { activeSince = now }
-            active = true
-            reason = why
-            calmSince = nil
-            coolingDown = false
-        } else if active {
-            let calm = thermalState == .nominal && cpuTotal < mode.saturation - 0.15 && (temp.map { $0 < mode.warmTemperature - 6 } ?? true)
-            if calm {
-                if calmSince == nil { calmSince = now }
-                if now.timeIntervalSince(calmSince!) >= mode.calmSeconds { active = false; activeSince = nil }
-            } else {
-                calmSince = nil
+            if lowerSince == nil { lowerSince = now }
+            if now.timeIntervalSince(lowerSince!) >= mode.calmSeconds {
+                stress = seen.0; stressSince = now; lowerSince = nil
+                if stress > .none { reason = seen.1 }
             }
         }
     }
 
     private func refreshCondition() {
-        let hot = thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
-            || (cpuTemperature.map { $0 >= mode.warmTemperature + 8 } ?? false)
-        condition = active ? (hot ? .hot : .warm) : .cool
-        coolingDown = !active && !slowed.isEmpty
+        condition = switch stress {
+        case .none: .cool
+        case .busy: .busy
+        case .warm: .warm
+        case .hot, .critical: .hot
+        }
+        coolingDown = stress == .none && !slowed.isEmpty
     }
 
     // MARK: Scan results (decisions)
 
-    private func apply(_ snap: MemorySnapshot, signals: GuardSignals.Snapshot, temperature: Double?) {
-        guard isEnabled else { return }
+    private func apply(_ scan: GuardScan, signals: GuardSignals.Snapshot, temperature: Double?) {
+        guard isEnabled, condition != .paused else { return }
         let now = Date()
         if let temperature { cpuTemperature = temperature }
-        let groups = Dictionary(snap.groups.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        groupIDs = [:]
-        for g in snap.groups { for p in g.pids { groupIDs[p] = g.id } }
-        for g in snap.groups {
-            history[g.id, default: []].append(g.cpu)
-            if history[g.id]!.count > 3 { history[g.id]!.removeFirst() }
-            if g.isFrontmost { lastFront[g.id] = now }
+        let units = Dictionary(scan.units.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        unitIDs = Dictionary(scan.units.filter { $0.kind == .app }.map { ($0.pid, $0.id) }, uniquingKeysWith: { a, _ in a })
+        for u in scan.units {
+            history[u.id, default: []].append(u.cpu)
+            if history[u.id]!.count > 3 { history[u.id]!.removeFirst() }
+            if u.hostInFront, let key = u.appKey { lastFront[key] = now }
         }
-        history = history.filter { groups[$0.key] != nil }
+        // A job that just ended often starts again (the next test run): its reading fades instead of vanishing.
+        for id in history.keys where units[id] == nil {
+            if slowed.contains(where: { $0.id == id }) { history[id] = Array((history[id]! + [0]).suffix(3)) } else { history[id] = nil }
+        }
         throttler.prune()
 
-        // 1. Look after what is already slowed.
+        // 1. Let go of what must not be slowed any more.
         for var s in slowed {
-            guard let g = groups[s.id] else { release(s.id, note: "it quit"); continue }
-            if g.isFrontmost { release(s.id, note: "you opened it"); continue }
-            if let why = protectionReason(g, signals) { release(s.id, note: why); continue }
-            s.cpuNow = average(g.id)
+            if let u = units[s.id], let why = untouchable(u, signals, now: now) { release(s.id, note: why); continue }
+            if units[s.id] == nil, !s.isJob { release(s.id, note: "it quit"); continue }
+            s.cpuNow = units[s.id]?.cpu ?? 0
             s.quietScans = s.cpuNow < 0.05 ? s.quietScans + 1 : 0
-            if s.quietScans >= 10 { replace(s); release(s.id, note: "it went quiet"); continue }
-            let now = Set(g.pids)
-            if now != pids[s.id] {
-                pids[s.id] = now
-                throttler.apply(key: s.id, procs: now.compactMap(GuardProc.current), level: s.level)
+            replace(s)
+            if s.quietScans >= 20 { release(s.id, note: units[s.id] == nil ? "it finished" : "it went quiet") }
+        }
+
+        // 2. Take on whatever is heavy enough, heaviest first.
+        let before = slowed.count
+        if stress > .none {
+            let heavy = stress >= .hot ? mode.heavyCPU / 2 : mode.heavyCPU
+            let next = scan.units.filter { u in
+                !slowed.contains { $0.id == u.id } && (history[u.id]?.count ?? 0) >= 2 && average(u.id) >= heavy
+                    && untouchable(u, signals, now: now) == nil
+            }.sorted { average($0.id) > average($1.id) }
+            for u in next where slowed.count < Self.maxSlowed { take(u, now: now) }
+        }
+
+        // 3. Share the budget and correct every share.
+        let seconds = lastApply.map { now.timeIntervalSince($0) } ?? Self.interval
+        lastApply = now
+        squeeze = GuardPolicy.squeeze(squeeze, stress: stress, heldFor: now.timeIntervalSince(stressSince), seconds: min(seconds, 10))
+        let mine = slowed.reduce(0) { $0 + $1.cpuNow }
+        budget = GuardPolicy.budget(stress: stress, mode: mode, cores: coreCount,
+                                    untouchable: max(cpuTotal * Double(coreCount) - mine, 0), squeeze: squeeze)
+        let demands = slowed.map { s in
+            GuardPolicy.Demand(id: s.id, usage: units[s.id] == nil ? 0 : average(s.id), duty: s.duty,
+                               importance: units[s.id].map { importance($0, now) } ?? s.importance,
+                               pausable: canPause(s, units[s.id]))
+        }
+        let goals = stress == .none ? [:] : GuardPolicy.shares(demands, budget: budget, stress: stress)
+        var held = 0.0
+        for d in demands {
+            guard var s = slowed.first(where: { $0.id == d.id }) else { continue }
+            s.duty = GuardPolicy.step(from: s.duty, to: goals[d.id] ?? 1)
+            s.importance = d.importance
+            s.wanted = max(d.wanted, s.cpuNow)
+            if let u = units[s.id] {
+                s.pid = u.pid
+                if u.busiest > 0, s.isJob, let t = GuardScanner.task(of: u.busiest) { s.task = t }
+                let all = Set(u.procs)
+                let keep = (self.held[s.id]?.procs ?? []).intersection(all)
+                self.held[s.id] = (s.isJob ? keep.union(u.busy) : all, u.noStop)
             }
             replace(s)
+            enforce(s)
+            held += max(0, s.wanted - s.cpuNow)
+        }
+        suppressed = held
+
+        // 4. Calm, and everything is back at full speed: done.
+        if stress == .none {
+            for s in slowed where s.duty >= GuardThrottler.fullDuty { release(s.id, note: nil) }
         }
 
+        listSpared(scan, signals, now: now)
+        if before == 0, !slowed.isEmpty { notifyFirst() }
         refreshCondition()
-        let hot = condition == .hot
-        var added = 0
-
-        if active {
-            // 2. Slow the heaviest eligible apps first.
-            let ids = Set(neverSlow.map(\.id))
-            let candidates = snap.groups.filter { g in
-                !slowed.contains { $0.id == g.id } && !g.pids.isEmpty
-                    && eligible(g, never: ids, signals: signals, now: now)
-                    && (history[g.id]?.count ?? 0) >= 2 && average(g.id) >= mode.heavyCPU
-            }.sorted { average($0.id) > average($1.id) }
-            for g in candidates where added < 2 && slowed.count < Self.maxSlowed {
-                slow(g, hot: hot, now: now)
-                added += 1
-            }
-            // 3. Still hot and nothing new to slow: step the heaviest slowed app up a level.
-            if added == 0, let since = activeSince, now.timeIntervalSince(since) >= Self.minHold,
-               let target = slowed.filter({ s in
-                   groups[s.id].map { s.level < maxLevel(for: $0, hot: hot) } ?? false
-                       && now.timeIntervalSince(s.levelChangedAt) >= Self.minHold && s.cpuNow >= mode.heavyCPU / 2
-               }).max(by: { $0.cpuNow < $1.cpuNow }), let next = target.level.next {
-                setLevel(target.id, next, now: now)
-            }
-        } else if let since = calmSince, now.timeIntervalSince(since) >= mode.calmSeconds || !active {
-            _ = since
-        }
-
-        // 4. Calm for long enough: give speed back one step at a time.
-        if !active, !slowed.isEmpty {
-            if let target = slowed.filter({ now.timeIntervalSince($0.levelChangedAt) >= Self.minHold })
-                .max(by: { ($0.level, $1.since) < ($1.level, $0.since) }) {
-                if let lower = target.level.previous { setLevel(target.id, lower, now: now) }
-                else { release(target.id, note: nil) }
-            }
-        }
-
-        if added > 0, slowed.count == added { notifyFirst() }
-        refreshCondition()
+        follow()
     }
 
-    private func eligible(_ g: MemoryGroup, never: Set<String>, signals: GuardSignals.Snapshot, now: Date) -> Bool {
-        guard g.canQuit, !g.isFrontmost else { return false }
-        if never.contains(g.bundleID ?? g.path ?? g.id) { return false }
-        if let t = lastFront[g.id], now.timeIntervalSince(t) < Self.frontGrace { return false }
-        if let until = heldOff[g.id], until > now { return false }
-        return protectionReason(g, signals) == nil
-    }
-
-    /// Why this app must be left alone right now, in release-note wording. nil = fair game.
-    private func protectionReason(_ g: MemoryGroup, _ signals: GuardSignals.Snapshot) -> String? {
-        if GuardProtection.isAlwaysProtected(bundleID: g.bundleID, name: g.name) { return "it is on the protected list" }
-        if neverSlow.contains(where: { $0.id == (g.bundleID ?? g.path ?? g.id) }) { return "it is on your never-slow list" }
-        let ids = Set(g.pids)
-        if !signals.audio.isDisjoint(with: ids) { return "it started playing or recording audio" }
+    /// Why this must be left alone right now, in release-note wording. nil = fair game.
+    private func untouchable(_ u: GuardUnit, _ signals: GuardSignals.Snapshot, now: Date) -> String? {
+        if GuardProtection.isAlwaysProtected(bundleID: u.bundleID, name: u.name) { return "it is on the protected list" }
+        if neverSlow.contains(where: { $0.id == u.appKey || $0.id == u.id }) { return "it is on your never-slow list" }
+        if let until = heldOff[u.id], until > now { return "you released it" }
+        if u.kind == .app {
+            if u.hostInFront { return "you are using it" }
+            if let t = u.appKey.flatMap({ lastFront[$0] }), now.timeIntervalSince(t) < Self.frontGrace { return "you just used it" }
+        }
+        let ids = Set(u.procs.map(\.pid))
+        if !signals.audio.isDisjoint(with: ids) { return "it is playing or recording audio" }
         if !signals.keepsDisplayOn.isDisjoint(with: ids) { return "it is keeping the display on" }
-        if !signals.fullScreen.isDisjoint(with: ids) { return "it went full screen" }
+        if !signals.fullScreen.isDisjoint(with: ids) { return "it is full screen" }
         return nil
     }
 
-    private func maxLevel(for g: MemoryGroup, hot: Bool) -> GuardLevel {
-        guard g.kind == .app, GuardProtection.canPause(bundleID: g.bundleID, name: g.name) else { return .gentle }
-        if hot { return .strict }
-        return mode.allowsFirmWhenWarm ? .firm : .gentle
+    /// The app you use comes first (never slowed). Then apps you just left, then jobs you are probably waiting for,
+    /// then everything nobody has looked at for a while.
+    private func importance(_ u: GuardUnit, _ now: Date) -> GuardImportance {
+        let recently = u.hostInFront || (u.appKey.flatMap { lastFront[$0] }.map { now.timeIntervalSince($0) < Self.recent } ?? false)
+        guard recently else { return .low }
+        return u.kind == .app ? .high : .normal
+    }
+
+    private func canPause(_ s: GuardSlowedApp, _ u: GuardUnit?) -> Bool {
+        guard stress == .none || stress >= mode.pausesFrom else { return false }
+        return GuardProtection.canPause(bundleID: u?.bundleID, name: s.name)
+    }
+
+    /// Busy things that keep their speed, so the page explains where the rest of the CPU goes.
+    private func listSpared(_ scan: GuardScan, _ signals: GuardSignals.Snapshot, now: Date) {
+        var out: [GuardSpared] = scan.units.compactMap { u in
+            guard average(u.id) >= 0.2, !slowed.contains(where: { $0.id == u.id }), let why = untouchable(u, signals, now: now) else { return nil }
+            return GuardSpared(id: u.id, name: u.hostName.map { "\(u.name) (\($0))" } ?? u.name, why: why.prefix(1).uppercased() + why.dropFirst(), cpu: average(u.id))
+        }
+        for p in scan.system where p.cpu >= 0.2 {
+            out.append(GuardSpared(id: "sys:" + p.name, name: GuardSystemWork.text(p.name), why: "Part of macOS", cpu: p.cpu))
+        }
+        spared = Array(out.sorted { $0.cpu > $1.cpu }.prefix(6))
     }
 
     private func average(_ id: String) -> Double {
@@ -317,28 +366,42 @@ final class GuardEngine {
 
     // MARK: Actions
 
-    private func slow(_ g: MemoryGroup, hot: Bool, now: Date) {
-        var level = GuardLevel.gentle
-        if let last = lastLevel[g.id], now.timeIntervalSince(last.at) < 300 {
-            level = min(last.level, maxLevel(for: g, hot: hot))
-        }
-        let cpu = average(g.id)
-        let entry = GuardLogEntry(id: UUID(), start: now, app: g.name, why: reason, cpuPercent: Int((cpu * 100).rounded()))
-        addLog(entry)
-        pids[g.id] = Set(g.pids)
-        slowed.append(GuardSlowedApp(id: g.id, pid: g.pid, name: g.name, isTerminalKind: g.kind == .process, level: level,
-                                     since: now, levelChangedAt: now, cpuBefore: cpu, cpuNow: cpu, logID: entry.id))
-        throttler.apply(key: g.id, procs: g.pids.compactMap(GuardProc.current), level: level)
-        guardLog.notice("slowed \(g.name, privacy: .public) at level \(level.rawValue, privacy: .public): \(self.reason, privacy: .public)")
+    private func take(_ u: GuardUnit, now: Date) {
+        let cpu = average(u.id)
+        var s = GuardSlowedApp(id: u.id, pid: u.pid, name: u.name, hostName: u.hostName, isJob: u.kind == .job,
+                               importance: importance(u, now), duty: 1, since: now, wanted: cpu, cpuNow: u.cpu, logID: UUID())
+        s.logID = openLog(s.logName, cpu: cpu, now: now)
+        slowed.append(s)
+        guardLog.notice("slowing \(u.name, privacy: .public): \(self.reason, privacy: .public)")
     }
 
-    private func setLevel(_ id: String, _ level: GuardLevel, now: Date) {
-        guard var s = slowed.first(where: { $0.id == id }) else { return }
-        s.level = level
-        s.levelChangedAt = now
-        replace(s)
-        lastLevel[id] = (level, now)
-        throttler.apply(key: id, procs: (pids[id] ?? []).compactMap(GuardProc.current), level: level)
+    private func enforce(_ s: GuardSlowedApp) {
+        guard let h = held[s.id] else { return }
+        throttler.apply(key: s.id, procs: Array(h.procs), noStop: h.noStop, duty: s.duty)
+    }
+
+    /// Builds and test runs start new processes all the time, and those start at full speed. Catch them every second
+    /// instead of at the next full scan.
+    private func follow() {
+        guard slowed.contains(where: { $0.isJob && $0.duty < 1 }) else { follower?.cancel(); follower = nil; return }
+        guard follower == nil else { return }
+        let scanner = scanner
+        follower = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, !Task.isCancelled else { return }
+                guard !self.scanning else { continue }
+                let ids = Set(self.slowed.filter { $0.isJob && $0.duty < 1 }.map(\.id))
+                let apps = MemoryScanner.runningApps()
+                let found = await Task.detached(priority: .userInitiated) { scanner.newcomers(for: ids, apps: apps) }.value
+                guard !Task.isCancelled else { return }
+                for s in self.slowed {
+                    guard let u = found[s.id], let h = self.held[s.id], !u.busy.isSubset(of: h.procs) else { continue }
+                    self.held[s.id] = (h.procs.union(u.busy), h.noStop.union(u.noStop))
+                    self.enforce(s)
+                }
+            }
+        }
     }
 
     private func replace(_ s: GuardSlowedApp) {
@@ -348,11 +411,8 @@ final class GuardEngine {
     /// Gives one app its speed back. `note` is shown in the log; nil means things calmed down.
     private func release(_ id: String, note: String?) {
         throttler.release(key: id)
-        pids[id] = nil
-        if let s = slowed.first(where: { $0.id == id }) {
-            lastLevel[id] = (s.level, Date())
-            close(s.logID, note: note)
-        }
+        held[id] = nil
+        if let s = slowed.first(where: { $0.id == id }) { close(s.logID, note: note) }
         slowed.removeAll { $0.id == id }
     }
 
@@ -370,9 +430,9 @@ final class GuardEngine {
     /// The user brought an app forward: its full speed comes back before the next frame matters.
     private func appActivated(_ app: NSRunningApplication?) {
         guard let app else { return }
-        let id = groupIDs[app.processIdentifier] ?? app.bundleURL?.path ?? ""
-        lastFront[id] = Date()
-        for s in slowed where s.id == id || s.pid == app.processIdentifier || pids[s.id]?.contains(app.processIdentifier) == true {
+        if let key = app.bundleIdentifier ?? app.bundleURL?.path { lastFront[key] = Date() }
+        let id = unitIDs[app.processIdentifier] ?? app.bundleURL?.path ?? ""
+        for s in slowed where !s.isJob && (s.id == id || s.pid == app.processIdentifier) {
             release(s.id, note: "you opened it")
         }
         refreshCondition()
@@ -383,12 +443,28 @@ final class GuardEngine {
     func addNeverSlow(id: String, name: String) {
         guard !neverSlow.contains(where: { $0.id == id }) else { return }
         neverSlow.append(GuardNeverSlowApp(id: id, name: name))
-        if let s = slowed.first(where: { $0.id == id }) { release(s.id, note: "it is on your never-slow list") }
+        // Anything it covers (the app and the jobs it started) is released by the next tick, this one at once.
+        if slowed.contains(where: { $0.id == id }) { release(id, note: "it is on your never-slow list") }
+        if isEnabled { tick() }
     }
 
     func removeNeverSlow(_ id: String) { neverSlow.removeAll { $0.id == id } }
 
     // MARK: Log and notification
+
+    /// Work that comes back within ten minutes continues its entry instead of filling the list.
+    private func openLog(_ name: String, cpu: Double, now: Date) -> UUID {
+        if let i = log.firstIndex(where: { $0.app == name }), let end = log[i].end, now.timeIntervalSince(end) < 600 {
+            log[i].end = nil
+            log[i].endNote = nil
+            log[i].cpuPercent = max(log[i].cpuPercent, Int((cpu * 100).rounded()))
+            Store.save(log, to: "guard-log.json")
+            return log[i].id
+        }
+        let e = GuardLogEntry(id: UUID(), start: now, app: name, why: reason, cpuPercent: Int((cpu * 100).rounded()))
+        addLog(e)
+        return e.id
+    }
 
     private func addLog(_ e: GuardLogEntry) {
         log.insert(e, at: 0)
@@ -413,7 +489,7 @@ final class GuardEngine {
         lastNotified = Date()
         let more = slowed.count > 1 ? " and \(slowed.count - 1) more" : ""
         Notifier.post(title: "Performance Guard",
-                      body: "\(reason). Slowing \(first.name)\(more) in the background so the app you use stays fast.",
+                      body: "\(reason). Holding back \(first.logName)\(more) so the app you use stays fast.",
                       id: "mm.guard.first", sound: false)
     }
 
@@ -424,13 +500,18 @@ final class GuardEngine {
         guard ProcessInfo.processInfo.environment["MM_GUARD_DEMO"] != nil, slowed.isEmpty else { return }
         let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
         let now = Date()
-        for (i, a) in apps.prefix(2).enumerated() {
-            slowed.append(GuardSlowedApp(id: "demo\(i)", pid: a.processIdentifier, name: a.localizedName ?? "App", isTerminalKind: false,
-                                         level: i == 0 ? .firm : .gentle, since: now.addingTimeInterval(-240), levelChangedAt: now,
-                                         cpuBefore: i == 0 ? 1.8 : 0.9, cpuNow: i == 0 ? 0.7 : 0.9, logID: UUID()))
-        }
-        condition = .warm; thermalState = .fair; cpuTotal = 0.78; cpuTemperature = 84
-        reason = "Mac was warm (fair)"
+        let a = apps.first
+        slowed = [
+            GuardSlowedApp(id: "demo0", pid: a?.processIdentifier ?? 0, name: "node", hostName: a?.localizedName ?? "App", task: "next build", isJob: true,
+                           importance: .normal, duty: 0.35, since: now.addingTimeInterval(-240), wanted: 4.1, cpuNow: 1.4, logID: UUID()),
+            GuardSlowedApp(id: "demo1", pid: apps.last?.processIdentifier ?? 0, name: apps.last?.localizedName ?? "App", isJob: false,
+                           importance: .low, duty: 1, since: now.addingTimeInterval(-60), wanted: 0.6, cpuNow: 0.6, logID: UUID()),
+        ]
+        spared = [GuardSpared(id: "s0", name: a?.localizedName ?? "App", why: "You are using it", cpu: 0.8),
+                  GuardSpared(id: "s1", name: GuardSystemWork.text("mediaanalysisd"), why: "Part of macOS", cpu: 0.5)]
+        budget = 2
+        condition = .warm; thermalState = .fair; cpuTotal = 0.48; cpuTemperature = 84
+        reason = "Mac was warm"
         let earlier = now.addingTimeInterval(-3600)
         log = [GuardLogEntry(id: UUID(), start: now.addingTimeInterval(-240), app: slowed.first?.name ?? "App", why: reason, cpuPercent: 180),
                GuardLogEntry(id: UUID(), start: earlier, app: "Chrome", why: "Mac was hot (serious)", cpuPercent: 230,

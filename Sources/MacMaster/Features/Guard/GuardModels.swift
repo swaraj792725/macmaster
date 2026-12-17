@@ -8,8 +8,8 @@ enum GuardMode: String, CaseIterable, Identifiable, Codable {
     var title: String { self == .balanced ? "Balanced" : "Cool & Quiet" }
     var detail: String {
         switch self {
-        case .balanced: "Steps in only when the Mac is warm or maxed out. Gentle slowdown; firm only when it is really hot."
-        case .coolQuiet: "Steps in earlier and may pause heavy apps in short bursts to keep fans quiet."
+        case .balanced: "Steps in when the Mac gets warm or stays busy. Background work keeps most of its speed until it is really hot."
+        case .coolQuiet: "Steps in before the Mac heats up and holds background work to a small share of the CPU. Builds, tests and scripts take longer."
         }
     }
 
@@ -22,27 +22,41 @@ enum GuardMode: String, CaseIterable, Identifiable, Codable {
     var heavyCPU: Double { self == .balanced ? 0.5 : 0.3 }
     /// Calm time before an app starts getting its speed back.
     var calmSeconds: TimeInterval { self == .balanced ? 45 : 30 }
-    /// Firm slowdown (pausing in bursts) is allowed from the start of a hot spell, not just when serious.
-    var allowsFirmWhenWarm: Bool { self == .coolQuiet }
+    /// Average CPU over a minute that counts as "busy long enough to heat up".
+    var longLoad: Double { self == .balanced ? 0.65 : 0.45 }
+    /// Pausing in short bursts is allowed from this point on. Below it, only a lower priority.
+    var pausesFrom: GuardStress { self == .balanced ? .warm : .busy }
 }
 
 enum GuardCondition: Equatable {
-    case off, paused, cool, warm, hot
+    case off, paused, cool, busy, warm, hot
 }
 
-/// One app the guard is slowing right now.
+/// One app, or one kind of job an app started, that the guard is slowing right now.
 struct GuardSlowedApp: Identifiable, Equatable {
-    var id: String                 // MemoryGroup.id
-    var pid: pid_t                 // main process, for the icon
-    var name: String
-    var isTerminalKind: Bool       // stand-alone process (no app icon)
-    var level: GuardLevel
+    var id: String                 // GuardUnit.id
+    var pid: pid_t                 // for the icon: the app, or the app that started the job
+    var name: String               // "node", "Chrome"
+    var hostName: String?          // "Claude" for a job Claude started
+    var task: String?              // "next build"
+    var isJob: Bool
+    var importance: GuardImportance
+    var duty: Double               // share of the time it may run
     var since: Date
-    var levelChangedAt: Date
-    var cpuBefore: Double          // 1.0 = one core
+    var wanted: Double             // what it would use at full speed, in cores
     var cpuNow: Double
     var quietScans = 0
     var logID: UUID
+
+    var logName: String { hostName.map { "\(name) (started by \($0))" } ?? name }
+}
+
+/// Something busy the guard leaves alone, and why.
+struct GuardSpared: Identifiable, Equatable {
+    var id: String
+    var name: String
+    var why: String
+    var cpu: Double
 }
 
 struct GuardLogEntry: Codable, Identifiable, Equatable {
@@ -79,10 +93,11 @@ enum GuardProtection {
         "logitech", "steelseries", "razer", "obsproject", "screenflow", "loom", "zoom", "teams", "webex", "facetime",
         "macmaster",
     ]
-    /// Fine to slow gently, never to pause: they hold live sessions or whole virtual machines.
+    /// Fine to slow gently, never to pause: they hold live sessions, databases or whole virtual machines.
     private static let noPause = [
         "terminal", "iterm", "ghostty", "kitty", "alacritty", "wezterm", "hyper", "tabby", "ssh", "parallels",
         "vmware", "virtualbox", "utm", "docker", "orbstack", "qemu",
+        "postgres", "mysqld", "mariadbd", "mongod", "redis-server", "clickhouse", "rsync", "tmutil",
     ]
 
     static func isAlwaysProtected(bundleID: String?, name: String) -> Bool {

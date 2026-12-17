@@ -11,13 +11,21 @@ then `### Group` headings with `- ` bullets.
 - **Mouse: gestures out of the box.** Side buttons still click Back and Forward. Hold Back and drag to switch Spaces, open Mission Control (up) or App Exposé (down); hold Forward and drag to scroll. Applies to new installs and to setups with no buttons configured.
 - **Mouse: Use recommended.** One button puts scrolling, buttons and pointer back to the best settings and keeps your scroll direction.
 - The mouse test area shows the last gesture it recognized.
+- **Performance Guard: what it achieves.** The page shows how many cores background work wants and how many it gets, what each slowed task is doing ("next build", started by which app), and what else is busy but left alone, including macOS's own work such as photo analysis or Spotlight.
+- Performance Guard: right-click a slowed task to never slow it again.
 
 ### Changed
+- **Performance Guard is much stronger and decides by importance.** Background work now shares a CPU budget that shrinks as the Mac gets warmer and tightens further while it stays warm. The app you use is never touched, apps you just left keep most of their speed, and work nobody is waiting for gets the least. Shares move in small steps and are corrected every few seconds.
+- Performance Guard steps in after a minute of heavy load, before the Mac gets hot.
+- Performance Guard's process check takes a few milliseconds instead of half a second.
 - One swipe moves one Space, however long the drag. Pause or reverse for the next one. Volume, pages, tabs and undo still step while you drag.
 - Swipe distance starts at 40 pt, and a quick flick needs even less. Saved distances are reset to this once, because the old value meant something else.
 - Back and Forward navigate in code editors instead of indenting the line.
 
 ### Fixed
+- Performance Guard ignored builds, tests and scripts started by the app in front (a terminal, an editor, Claude), and could only lower the priority of command-line work, which barely helped. Both are now held back properly. Databases, shells, live sessions and virtual machines are still never paused.
+- Processes started by a slowed task stayed at low priority after it was released.
+- Performance Guard no longer slows and releases the same work over and over.
 - Mouse gestures that did nothing: short or fast drags are no longer swallowed, and a missed button release no longer blocks the next gesture or freezes the pointer.
 - Drag scrolling keeps gliding when you let go while moving, and pressing a button stops the glide.
 - Slow wheel turns scroll a full step instead of barely moving, and the end of a glide no longer stutters.

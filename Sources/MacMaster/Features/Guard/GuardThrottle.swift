@@ -18,29 +18,10 @@ struct GuardProc: Hashable, Codable, Sendable {
     var isAlive: Bool { GuardProc.current(pid)?.start == start }
 }
 
-enum GuardLevel: Int, Codable, Comparable, Sendable {
-    case gentle = 1      // background QoS: efficiency cores, throttled I/O
-    case firm = 2        // plus run half of every window
-    case strict = 3      // plus run a quarter of every window
-
-    static func < (a: GuardLevel, b: GuardLevel) -> Bool { a.rawValue < b.rawValue }
-
-    /// Share of each window the process may run. nil = no duty cycling.
-    var duty: Double? {
-        switch self {
-        case .gentle: nil
-        case .firm: 0.5
-        case .strict: 0.25
-        }
-    }
-    var next: GuardLevel? { GuardLevel(rawValue: rawValue + 1) }
-    var previous: GuardLevel? { GuardLevel(rawValue: rawValue - 1) }
-}
-
 // MARK: - Crash-safe resume list
 
 /// Pids the signal handler must resume. Plain C memory: a handler can't touch Swift collections or locks.
-private let crashSlots = 256
+private let crashSlots = 2048
 private let crashStopped = UnsafeMutablePointer<Int32>.allocate(capacity: crashSlots)
 private let crashDemoted = UnsafeMutablePointer<Int32>.allocate(capacity: crashSlots)
 private var crashStoppedCount: Int32 = 0
@@ -57,15 +38,18 @@ private func guardCrashHandler(_ sig: Int32) {
 
 /// Throttles other processes of the same user, and always puts them back.
 ///
-/// Level 1 sets the Darwin background policy (what `taskpolicy -b` does). Levels 2 and 3 also run a
-/// SIGSTOP/SIGCONT duty cycle. Everything slowed is tracked by pid + start time, persisted to disk,
+/// Everything slowed gets the Darwin background policy (what `taskpolicy -b` does: efficiency cores, throttled
+/// disk). With a duty below 1 it also runs only that share of every window (SIGSTOP/SIGCONT). Everything slowed is tracked by pid + start time, persisted to disk,
 /// mirrored in a C array for signal handlers, and listed for a watchdog that outlives a crash.
 final class GuardThrottler: @unchecked Sendable {
     static let window: TimeInterval = 0.2
 
     private struct Entry {
         var procs: Set<GuardProc>
-        var level: GuardLevel
+        var noStop: Set<GuardProc>      // background policy only, never paused
+        var duty: Double                // share of each window it may run; 1 = no pausing
+        var since: UInt64               // when the first process was slowed (µs since epoch)
+        var pausable: Set<GuardProc> { duty < 1 ? procs.subtracting(noStop) : [] }
     }
     private struct Saved: Codable { var stopped: [GuardProc]; var demoted: [GuardProc] }
 
@@ -73,6 +57,7 @@ final class GuardThrottler: @unchecked Sendable {
     private var entries: [String: Entry] = [:]
     private var demoted: Set<GuardProc> = []      // background policy applied by us
     private var stopped: Set<GuardProc> = []      // being duty-cycled (may be mid-stop at any time)
+    private var published: (Set<GuardProc>, Set<GuardProc>)?   // what is on disk and in the crash arrays
     private let wake = DispatchSemaphore(value: 0)
     private var cycler: Thread?
     private var watchdog: Process?
@@ -86,25 +71,30 @@ final class GuardThrottler: @unchecked Sendable {
 
     // MARK: Public API
 
-    /// Applies `level` to every process in `procs`, replacing what was set for `key` before.
-    /// Processes that left the set are restored; new ones are slowed.
-    func apply(key: String, procs: [GuardProc], level: GuardLevel) {
+    /// Slows every process in `procs` to `duty`, replacing what was set for `key` before.
+    /// Processes that left the set are restored; new ones are slowed. `noStop` are never paused.
+    func apply(key: String, procs: [GuardProc], noStop: Set<GuardProc> = [], duty: Double) {
         installCrashHandlers()
         lock.lock()
-        let new = Set(procs)
-        let old = entries[key]?.procs ?? []
-        for p in old.subtracting(new) { restore(p) }
-        entries[key] = Entry(procs: new, level: level)
+        let new = Set(procs), old = entries[key]
+        for p in (old?.procs ?? []).subtracting(new) { restore(p) }
+        let duty = duty >= Self.fullDuty ? 1 : max(duty, 0.05)
+        entries[key] = Entry(procs: new, noStop: noStop, duty: duty, since: old?.since ?? Self.nowMicros)
         for p in new { demote(p) }
         rebuildLocked()
         lock.unlock()
-        if level.duty != nil { startCycler() }
-        wake.signal()
+        // A new share takes effect with the next window (at most 0.2 s away), so changing it never adds a stall.
+        if duty < 1 { startCycler() }
     }
 
+    /// Gives `key` its speed back, along with processes it started meanwhile: children inherit the background policy.
     func release(key: String) {
         lock.lock()
-        if let e = entries.removeValue(forKey: key) { for p in e.procs { restore(p) } }
+        if let e = entries.removeValue(forKey: key) {
+            for p in e.procs { restore(p) }
+            let held = Set(entries.values.flatMap(\.procs))
+            for p in Self.descendants(of: e.procs, startedAfter: e.since) where !held.contains(p) { unDemote(p) }
+        }
         rebuildLocked()
         lock.unlock()
     }
@@ -112,30 +102,37 @@ final class GuardThrottler: @unchecked Sendable {
     /// Resumes and restores everything. Safe to call any number of times, from any thread.
     func releaseAll() {
         lock.lock()
-        for e in entries.values { for p in e.procs { restore(p) } }
+        let all = Array(entries.values)
         entries.removeAll()
+        for e in all {
+            for p in e.procs { restore(p) }
+            for p in Self.descendants(of: e.procs, startedAfter: e.since) { unDemote(p) }
+        }
         rebuildLocked()
         stopWatchdogLocked()
         lock.unlock()
         wake.signal()
     }
 
-    func level(of key: String) -> GuardLevel? {
+    func duty(of key: String) -> Double? {
         lock.lock(); defer { lock.unlock() }
-        return entries[key]?.level
+        return entries[key]?.duty
     }
+
+    static let fullDuty = 0.93      // pausing for less than this is not worth the signals
+    static var nowMicros: UInt64 { UInt64(Date().timeIntervalSince1970 * 1_000_000) }
 
     var activeKeys: Set<String> {
         lock.lock(); defer { lock.unlock() }
         return Set(entries.keys)
     }
 
-    /// Drops processes that exited from every entry, and entries with nothing left.
+    /// Drops processes that exited. An entry stays, even empty, until it is released: its job may start new ones.
     func prune() {
         lock.lock()
         for (k, e) in entries {
             let alive = e.procs.filter(\.isAlive)
-            if alive.isEmpty { entries[k] = nil } else if alive.count != e.procs.count { entries[k]?.procs = alive }
+            if alive.count != e.procs.count { entries[k]?.procs = alive; entries[k]?.noStop.formIntersection(alive) }
         }
         rebuildLocked()
         lock.unlock()
@@ -182,7 +179,7 @@ final class GuardThrottler: @unchecked Sendable {
         var wantDemoted: Set<GuardProc> = []
         for e in entries.values {
             wantDemoted.formUnion(e.procs)
-            if e.level.duty != nil { wantStopped.formUnion(e.procs) }
+            wantStopped.formUnion(e.pausable)
         }
         for p in stopped.subtracting(wantStopped) { resume(p) }
         for p in demoted.subtracting(wantDemoted) { unDemote(p) }
@@ -192,6 +189,8 @@ final class GuardThrottler: @unchecked Sendable {
     }
 
     private func publishLocked() {
+        guard published == nil || published! != (stopped, demoted) else { return }
+        published = (stopped, demoted)
         let s = Array(stopped.prefix(crashSlots)), d = Array(demoted.prefix(crashSlots))
         for (i, p) in s.enumerated() { crashStopped[i] = p.pid }
         for (i, p) in d.enumerated() { crashDemoted[i] = p.pid }
@@ -210,6 +209,21 @@ final class GuardThrottler: @unchecked Sendable {
         if stopped.isEmpty { stopWatchdogLocked() } else { startWatchdogLocked() }
     }
 
+    /// Processes started after `startedAfter` by anything in `roots`, directly or through other processes.
+    private static func descendants(of roots: Set<GuardProc>, startedAfter: UInt64) -> [GuardProc] {
+        guard !roots.isEmpty else { return [] }
+        var children: [pid_t: [GuardProcessTable.Row]] = [:]
+        for row in GuardProcessTable.read() { children[row.ppid, default: []].append(row) }
+        var out: [GuardProc] = [], queue = roots.map(\.pid), seen = Set(queue)
+        while let pid = queue.popLast() {
+            for c in children[pid] ?? [] where c.proc.start >= startedAfter && seen.insert(c.proc.pid).inserted {
+                out.append(c.proc)
+                queue.append(c.proc.pid)
+            }
+        }
+        return out
+    }
+
     // MARK: Duty cycle
 
     private func startCycler() {
@@ -225,7 +239,7 @@ final class GuardThrottler: @unchecked Sendable {
     private func cycle() {
         while true {
             lock.lock()
-            let work = entries.values.compactMap { e in e.level.duty.map { (procs: e.procs, duty: $0) } }
+            let work = entries.values.compactMap { e in e.pausable.isEmpty ? nil : (procs: e.pausable, duty: e.duty) }
             if work.isEmpty { cycler = nil; lock.unlock(); return }
             // Window start: everybody runs.
             for p in stopped { kill(p.pid, SIGCONT) }
@@ -288,6 +302,34 @@ final class GuardThrottler: @unchecked Sendable {
             sigemptyset(&action.sa_mask)
             action.sa_flags = SA_NODEFER
             sigaction(sig, &action, nil)
+        }
+    }
+}
+
+/// Every process on the Mac: identity, parent, owner, terminal and short name. One system call, about a millisecond.
+enum GuardProcessTable {
+    struct Row: Sendable {
+        var proc: GuardProc
+        var ppid: pid_t
+        var uid: uid_t
+        var hasTTY: Bool
+        var name: String        // the executable's name, at most 16 characters
+    }
+
+    static func read() -> [Row] {
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0]
+        var size = 0
+        guard sysctl(&mib, 4, nil, &size, nil, 0) == 0, size > 0 else { return [] }
+        let stride = MemoryLayout<kinfo_proc>.stride
+        var list = [kinfo_proc](repeating: kinfo_proc(), count: size / stride + 32)
+        size = list.count * stride
+        guard sysctl(&mib, 4, &list, &size, nil, 0) == 0 else { return [] }
+        return list.prefix(size / stride).map { k in
+            let st = k.kp_proc.p_un.__p_starttime
+            let name = withUnsafeBytes(of: k.kp_proc.p_comm) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+            return Row(proc: GuardProc(pid: k.kp_proc.p_pid, start: UInt64(st.tv_sec) * 1_000_000 + UInt64(st.tv_usec)),
+                       ppid: k.kp_eproc.e_ppid, uid: k.kp_eproc.e_ucred.cr_uid,
+                       hasTTY: k.kp_eproc.e_tdev != -1, name: name)
         }
     }
 }

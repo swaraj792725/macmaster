@@ -9,11 +9,12 @@ struct GuardView: View {
                     PageJump("guard.activity", "Activity")]) {
             Color.clear.frame(height: 0).onAppear { engine.loadDemoIfRequested() }
             PageHeader(title: "Performance Guard",
-                       subtitle: "Slows heavy background apps when your Mac is hot or busy",
+                       subtitle: "Keeps your Mac cool and the app you use fast",
                        symbol: AppSection.guard.symbol, colors: AppSection.guard.colors)
             GuardStatusCard(engine: engine).searchAnchor("guard.status")
             GuardSettingsCard(engine: engine).searchAnchor("guard.settings")
             GuardSlowedCard(engine: engine).searchAnchor("guard.slowed")
+            if engine.isEnabled, !engine.spared.isEmpty { GuardSparedCard(engine: engine) }
             GuardNeverCard(engine: engine).searchAnchor("guard.never")
             GuardActivityCard(engine: engine).searchAnchor("guard.activity")
         }
@@ -26,13 +27,14 @@ private struct GuardStatusCard: View {
     private var tint: Color {
         switch engine.condition {
         case .hot: .red
-        case .warm: .orange
+        case .warm, .busy: .orange
         case .cool: .green
         case .off, .paused: .secondary
         }
     }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
         HStack(spacing: 12) {
             Circle().fill(tint).frame(width: 8, height: 8)
             VStack(alignment: .leading, spacing: 2) {
@@ -45,7 +47,27 @@ private struct GuardStatusCard: View {
             Toggle("Performance Guard", isOn: $engine.isEnabled)
                 .labelsHidden().toggleStyle(.switch)
         }
+            if !engine.slowed.isEmpty { effect }
+        }
         .card()
+    }
+
+    /// What it achieves: background work wants this much, gets that much.
+    private var effect: some View {
+        let cores = Double(max(engine.coreCount, 1)), wanted = max(engine.wantedCores, engine.usedCores)
+        return VStack(alignment: .leading, spacing: 6) {
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.quaternary)
+                    Capsule().fill(.tertiary).frame(width: g.size.width * min(wanted / cores, 1))
+                    Capsule().fill(Theme.accent).frame(width: g.size.width * min(engine.usedCores / cores, 1))
+                }
+            }
+            .frame(height: 6)
+            Text(String(format: "Background work wants %.1f of %d cores and gets %.1f.", wanted, engine.coreCount, engine.usedCores))
+                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private var detail: String {
@@ -69,8 +91,8 @@ private struct GuardSettingsCard: View {
             if engine.hasBattery {
                 Toggle("Only when on battery", isOn: $engine.onlyOnBattery)
             }
-            Toggle("Tell me the first time an app is slowed", isOn: $engine.notify)
-            Text("Never touches the app you are using, music or calls, full-screen apps, or system processes.")
+            Toggle("Tell me when it starts slowing things", isOn: $engine.notify)
+            Text("Never touches the app you are using, music or calls, full-screen apps, or macOS itself. Builds, tests and scripts an app starts are slowed even while you use that app; tests with tight time limits may need Release.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .disabled(!engine.isEnabled)
@@ -89,7 +111,8 @@ private struct GuardSlowedCard: View {
                 Text("Nothing is being slowed.").font(.callout).foregroundStyle(.secondary)
             } else {
                 ForEach(engine.slowed) { app in
-                    GuardSlowedRow(app: app) { engine.releaseByHand(app.id) }
+                    GuardSlowedRow(app: app, release: { engine.releaseByHand(app.id) },
+                                   never: { engine.addNeverSlow(id: app.id, name: app.logName) })
                     if app.id != engine.slowed.last?.id { Divider() }
                 }
             }
@@ -101,6 +124,7 @@ private struct GuardSlowedCard: View {
 private struct GuardSlowedRow: View {
     let app: GuardSlowedApp
     let release: () -> Void
+    let never: () -> Void
 
     private func pct(_ v: Double) -> String { "\(Int((v * 100).rounded()))%" }
 
@@ -108,22 +132,49 @@ private struct GuardSlowedRow: View {
         HStack(spacing: 10) {
             StatsAppIcon(pid: app.pid, size: 22)
             VStack(alignment: .leading, spacing: 1) {
-                Text(app.name).font(.callout).lineLimit(1)
-                Text(levelText).font(.caption).foregroundStyle(.secondary)
+                Text(title).font(.callout).lineLimit(1)
+                Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 8)
-            Text("\(pct(app.cpuBefore)) → \(pct(app.cpuNow))")
+            Text(app.duty < 1 ? "\(pct(app.wanted)) → \(pct(app.cpuNow))" : pct(app.cpuNow))
                 .font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                .help("CPU it would use at full speed, and what it uses now. 100% is one core.")
             Button("Release", action: release).controlSize(.small)
+                .help("Full speed for 10 minutes")
+        }
+        .contextMenu {
+            Button("Release for 10 Minutes", action: release)
+            Button("Never Slow This", action: never)
         }
     }
 
-    private var levelText: String {
-        switch app.level {
-        case .gentle: "Gentle: lower priority"
-        case .firm: "Firm: paused half the time"
-        case .strict: "Firm: paused most of the time"
+    private var title: String { app.task.map { "\(app.name) · \($0)" } ?? app.name }
+
+    private var detail: String {
+        var parts = [app.duty < 1 ? "Runs \(Int((app.duty * 100).rounded()))% of the time" : "Lower priority"]
+        if let h = app.hostName { parts.append("started by \(h)") } else if app.isJob { parts.append("background process") }
+        return parts.joined(separator: ", ")
+    }
+}
+
+private struct GuardSparedCard: View {
+    let engine: GuardEngine
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitle(text: "Also busy, left alone")
+            ForEach(engine.spared) { s in
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(s.name).font(.callout).lineLimit(1)
+                        Text(s.why).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    Text("\(Int((s.cpu * 100).rounded()))%").font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                }
+            }
         }
+        .card()
     }
 }
 
