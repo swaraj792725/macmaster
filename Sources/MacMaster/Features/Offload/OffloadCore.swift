@@ -105,6 +105,10 @@ enum OffloadStore {
             .filter { FileManager.default.fileExists(atPath: $0) }.sorted()
     }
 
+    /// A computer that didn't answer isn't asked again for a few minutes, so commands don't wait for it.
+    static func noteOffline(_ alias: String) { write([Date()], "offline/\(hash(alias)).json") }
+    static func wasOffline(_ alias: String) -> Bool { ((read("offline/\(hash(alias)).json") as [Date]?)?.first).map { Date().timeIntervalSince($0) < 180 } ?? false }
+
     static func hash(_ s: String) -> String { hash(Data(s.utf8)) }
     static func hash(_ d: Data) -> String { SHA256.hash(data: d).prefix(8).map { String(format: "%02x", $0) }.joined() }
 

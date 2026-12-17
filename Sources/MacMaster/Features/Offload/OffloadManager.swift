@@ -64,7 +64,7 @@ final class OffloadManager {
             case .success(var h):
                 change { c in
                     if let i = c.hosts.firstIndex(where: { $0.alias == alias }) { h.enabled = c.hosts[i].enabled; c.hosts[i] = h }
-                    else { h.enabled = !c.hosts.contains(where: \.enabled); c.hosts.append(h) }
+                    else { c.hosts.append(h) }
                 }
                 if h.tools.isEmpty { message = "\(h.name) is connected, but has none of: node, bun, cargo, go. Install what your projects need there." }
             case .failure(let e): message = "\(name): \(e.localizedDescription)"
@@ -72,8 +72,8 @@ final class OffloadManager {
         }
     }
 
-    /// One at a time gets the jobs.
-    func use(_ h: OffloadHost) { change { c in for i in c.hosts.indices { c.hosts[i].enabled = c.hosts[i].alias == h.alias } } }
+    /// Each job goes to the one in use that has the most to spare.
+    func use(_ h: OffloadHost, _ on: Bool) { change { c in if let i = c.hosts.firstIndex(where: { $0.alias == h.alias }) { c.hosts[i].enabled = on } } }
 
     func remove(_ h: OffloadHost) {
         let a = NSAlert()
@@ -82,7 +82,7 @@ final class OffloadManager {
         a.addButton(withTitle: "Remove and Clean Up"); a.addButton(withTitle: "Only Remove Here"); a.addButton(withTitle: "Cancel")
         let r = a.runModal()
         guard r != .alertThirdButtonReturn else { return }
-        change { c in c.hosts.removeAll { $0.alias == h.alias }; if !c.hosts.contains(where: \.enabled), !c.hosts.isEmpty { c.hosts[0].enabled = true } }
+        change { c in c.hosts.removeAll { $0.alias == h.alias } }
         guard r == .alertFirstButtonReturn else { return }
         Task {
             let r = await Task.detached { OffloadRemote(alias: h.alias).run(OffloadRemote.removeAll, timeout: 60) }.value

@@ -1,6 +1,7 @@
 // `mm` on its own, plus `--rules` for checks that need no other computer. Run through scripts/offload-selftest.sh.
 import Foundation
 
+if CommandLine.arguments.contains("--guard") { print(OffloadGuard.script); exit(0) }
 if CommandLine.arguments.contains("--rules") {
     var bad = 0
     func check(_ ok: Bool, _ s: String) { print(ok ? "  PASS  " : "  FAIL  ", s); if !ok { bad += 1 } }

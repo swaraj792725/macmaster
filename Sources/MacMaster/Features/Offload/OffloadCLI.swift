@@ -78,7 +78,8 @@ enum OffloadCLI {
         }
         let config = OffloadStore.config()
         guard config.enabled else { stay("sending jobs is off in MacMaster.") }
-        guard let host = config.hosts.first(where: \.enabled), OffloadHost.isValid(host.alias) else { stay("no computer is connected in MacMaster.") }
+        let hosts = config.hosts.filter { $0.enabled && OffloadHost.isValid($0.alias) }
+        guard !hosts.isEmpty else { stay("no computer is connected in MacMaster.") }
         guard let cwd = realPath("."), let root = gitRoot(cwd) else { stay("this folder isn't a git project.") }
         let tool = words[0], args = Array(words.dropFirst())
         let found = OffloadRules.match(tool: tool, args: args, script: { script($0, cwd: cwd, root: root) })
@@ -99,7 +100,7 @@ enum OffloadCLI {
         }
 
         catchStopSignals()
-        let runner = OffloadRunner(root: root, cwd: cwd, words: words, host: host, match: match, project: project, proven: forced || history.remoteOK > 0)
+        let runner = OffloadRunner(root: root, cwd: cwd, words: words, hosts: hosts, match: match, project: project, proven: forced || history.remoteOK > 0)
         switch runner.run() {
         case .finished(let code):
             if code == 0 { history.remoteOK += 1; history.localOnlyUntil = nil; OffloadStore.save(history, key) }

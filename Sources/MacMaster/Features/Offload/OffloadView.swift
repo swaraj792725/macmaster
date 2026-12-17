@@ -32,13 +32,13 @@ struct OffloadView: View {
     }
 
     private var computers: some View {
-        GroupedSection("Computers", footer: "Uses your own SSH key; MacMaster never asks for a password. Nothing is installed there. Everything stays in one folder, ~/.macmaster, and each job's files are deleted when it ends. Linux only for now.") {
+        GroupedSection("Computers", footer: "Uses your own SSH key; MacMaster never asks for a password. Jobs only use power the computer has to spare: a fifth of its CPU always stays clear, and a job pauses or comes back to this Mac when the computer needs it. With several, each job goes to the one with the most room. Nothing is installed there. Everything stays in one folder, ~/.macmaster, and each job's files are deleted when it ends. Linux only for now.") {
             ForEach(mgr.config.hosts) { h in
                 SettingsRow(title: h.name, subtitle: describe(h), symbol: "server.rack") {
                     HStack(spacing: 8) {
                         if mgr.checking.contains(h.alias) { ProgressView().controlSize(.small) }
                         if mgr.config.hosts.count > 1 {
-                            if h.enabled { Text("In use").font(.callout).foregroundStyle(.secondary) } else { Button("Use") { mgr.use(h) } }
+                            Toggle("", isOn: Binding(get: { h.enabled }, set: { mgr.use(h, $0) })).labelsHidden().toggleStyle(.switch)
                         }
                         Button("Check") { mgr.check(h.alias, name: h.name) }.disabled(mgr.checking.contains(h.alias))
                         Button("Remove") { mgr.remove(h) }

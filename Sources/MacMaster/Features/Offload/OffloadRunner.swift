@@ -5,9 +5,10 @@ import Foundation
 final class OffloadRunner {
     enum Outcome { case finished(Int32), runHere(String), stopped(Int32) }
 
-    let root: String, cwd: String, words: [String], host: OffloadHost, match: OffloadRules.Match, project: OffloadProject, proven: Bool
+    let root: String, cwd: String, words: [String], hosts: [OffloadHost], match: OffloadRules.Match, project: OffloadProject, proven: Bool
+    private var host: OffloadHost                           // the one with the most room, once known
     private(set) var job: OffloadJob
-    private let remote: OffloadRemote
+    private var remote: OffloadRemote
     private var log: FileHandle?
     private var sent: [String: (Int, Double)] = [:]          // path → size and time when it was sent
     private let begun = Date()
@@ -17,7 +18,8 @@ final class OffloadRunner {
 
     static let maxUpload = 300 * 1_048_576
 
-    init(root: String, cwd: String, words: [String], host: OffloadHost, match: OffloadRules.Match, project: OffloadProject, proven: Bool) {
+    init(root: String, cwd: String, words: [String], hosts: [OffloadHost], match: OffloadRules.Match, project: OffloadProject, proven: Bool) {
+        let host = hosts[0]; self.hosts = hosts; self.host = host
         self.root = root; self.cwd = cwd; self.words = words; self.host = host; self.match = match; self.project = project; self.proven = proven
         remote = OffloadRemote(alias: host.alias)
         job = OffloadJob(id: OffloadJob.newID(), project: root, command: words.joined(separator: " "), host: host.alias, hostName: host.name)
@@ -52,34 +54,27 @@ final class OffloadRunner {
         }
 
         // 2. Is there room right now?
-        let r = remote.run(OffloadRemote.probe + """
+        let (best, spare, why) = chooseHost()
+        if let s = stopSignal() { return .stopped(s) }
+        guard let best else { return .runHere(why) }
+        host = best; remote = OffloadRemote(alias: best.alias); job.host = best.alias; job.hostName = best.name; OffloadStore.save(job)
+        let r = remote.run("""
         umask 077; mkdir -p "\(dir)/work" && echo ready=1
         find "$HOME/.macmaster/jobs" -mindepth 1 -maxdepth 1 -mmin +1440 -exec rm -rf {} + 2>/dev/null
 
         """, timeout: 25)
         if let s = stopSignal() { return .stopped(s) }
         guard r.status == 0 else { return .runHere(OffloadRemote.explain(r).lowercasedFirst) }
-        let d = OffloadRemote.parse(r.text)
-        guard d["ready"] == "1" else { return .runHere("its disk can't be written to") }
-        let cores = Double(d["cores"] ?? "") ?? 1
-        if let l = Double(d["load"] ?? ""), l > max(cores * 0.75, 0.9) { return .runHere("\(host.name) is busy") }
-        if let f = Double(d["free"] ?? ""), f < 1_200_000 { return .runHere("\(host.name) is low on memory") }
-        if let f = Double(d["disk"] ?? ""), f < 4_000_000 { return .runHere("\(host.name) is low on disk space") }
-        if (Int(d["jobs"] ?? "") ?? 0) >= 2 { return .runHere("\(host.name) already has two jobs") }
-        let tool = words[0]
-        for t in Set([tool == "npx" ? "npm" : tool == "bunx" ? "bun" : tool] + (match.needsNode && tool != "bun" && tool != "bunx" ? ["node"] : []))
-            where OffloadRules.tools.contains(t) || t == "node" {
-            guard d["tool.\(t)"] != nil else { return .runHere("\(host.name) doesn't have \(t)") }
-        }
+        guard r.text.contains("ready=1") else { return .runHere("its disk can't be written to") }
 
         // 3. Send
         say("Running on \(host.name) (\(job.id)). MM_LOCAL=1 in front of a command keeps it on this Mac.")
         guard send(files) else { return stopSignal().map { .stopped($0) } ?? .runHere("sending the files failed") }
         if let s = stopSignal() { return .stopped(s) }
 
-        // 4. Start, detached: it keeps going if this Mac sleeps or the network drops
+        // 4. Start, detached: it keeps going if this Mac sleeps or the network drops. OffloadGuard keeps it on spare power
         job.state = .running; OffloadStore.save(job)
-        guard remote.run(startScript(lockDir: lockDir, lockKey: lockKey, install: install)).status == 0 else { return .runHere("it couldn't be started there") }
+        guard remote.run(startScript(lockDir: lockDir, lockKey: lockKey, install: install, cores: max(1, Int(spare)))).status == 0 else { return .runHere("it couldn't be started there") }
 
         // 5. Follow
         let merged = Self.sameFile(1, 2)
@@ -98,6 +93,40 @@ final class OffloadRunner {
             if !fetch() { return code == 0 ? .runHere("the results couldn't be brought back") : .finished(code) }
         }
         return .finished(code)
+    }
+
+    /// Asks all connected computers at once and takes the one with the most to spare.
+    private func chooseHost() -> (OffloadHost?, Double, String) {
+        final class Found: @unchecked Sendable { let lock = NSLock(); var all: [(OffloadHost, Double, String?)] = [] }
+        let found = Found(), tool = words[0], match = match
+        let needs = Set([tool == "npx" ? "npm" : tool == "bunx" ? "bun" : tool] + (match.needsNode && tool != "bun" && tool != "bunx" ? ["node"] : []))
+            .filter { OffloadRules.tools.contains($0) || $0 == "node" }
+        var asked = 0
+        for h in hosts {
+            if OffloadStore.wasOffline(h.alias) { found.lock.lock(); found.all.append((h, 0, "\(h.name) couldn't be reached a moment ago")); found.lock.unlock(); continue }
+            asked += 1
+            DispatchQueue.global().async {
+                let r = OffloadRemote(alias: h.alias).run(OffloadRemote.probe, timeout: 25)
+                var room = (cores: 0.0, why: Optional(OffloadRemote.explain(r).lowercasedFirst))
+                if r.status == 0 {
+                    let d = OffloadRemote.parse(r.text)
+                    room = OffloadGuard.room(d, name: h.name)
+                    if room.why == nil, let t = needs.first(where: { d["tool.\($0)"] == nil }) { room = (0, "\(h.name) doesn't have \(t)") }
+                } else { OffloadStore.noteOffline(h.alias) }
+                found.lock.lock(); found.all.append((h, room.cores, room.why)); found.lock.unlock()
+            }
+        }
+        var good: Date?
+        while stopSignal() == nil {
+            found.lock.lock(); let all = found.all; found.lock.unlock()
+            if all.contains(where: { $0.2 == nil }), good == nil { good = Date() }
+            if all.count == hosts.count || good.map({ Date().timeIntervalSince($0) > 1.2 }) == true {   // one slow computer doesn't hold up the rest
+                if let b = all.filter({ $0.2 == nil }).max(by: { $0.1 < $1.1 }) { return (b.0, b.1, "") }
+                return (nil, 0, all.compactMap(\.2).joined(separator: ", "))
+            }
+            usleep(10_000)
+        }
+        return (nil, 0, "stopped")
     }
 
     func say(_ s: String) { FileHandle.standardError.write(Data("[MacMaster] \(s)\n".utf8)) }
@@ -162,11 +191,11 @@ final class OffloadRunner {
         return nil
     }
 
-    private func startScript(lockDir: String, lockKey: String, install: String) -> String {
+    private func startScript(lockDir: String, lockKey: String, install: String, cores: Int) -> String {
         let q = Shell.quote
         let env = ProcessInfo.processInfo.environment
         var vars = ["CI", "NODE_ENV", "RUST_BACKTRACE", "TZ", "LANG"].compactMap { k in env[k].map { "\(k)=\(q($0))" } }
-        vars += ["NEXT_TELEMETRY_DISABLED=1", "MM_OFFLOAD_INNER=1"]
+        vars += ["NEXT_TELEMETRY_DISABLED=1", "NX_DAEMON=false", "MM_OFFLOAD_INNER=1"]
         if isatty(1) == 1, env["NO_COLOR"] == nil { vars += ["FORCE_COLOR=1", "CLICOLOR_FORCE=1", "CARGO_TERM_COLOR=always"] }
         let cache = "$HOME/.macmaster/cache"
         let packages = !match.needsNode ? "" : """
@@ -195,15 +224,20 @@ final class OffloadRunner {
         """
         let out = Self.sameFile(1, 2) ? "> \"$J/out\" 2>&1" : "> \"$J/out\" 2> \"$J/err\""
         // The wrapper leads its own group. When the job ends, whatever it left running goes with it.
-        let wrap = "J=\"\(dir)\"; timeout --foreground -k 10 3600 nice -n 15 sh \"$J/job.sh\" \(out); echo $? > \"$J/exit.new\"; mv \"$J/exit.new\" \"$J/exit\"; trap \"\" TERM; kill -TERM 0"
+        let wrap = "J=\"\(dir)\"; n=$(nproc); k=\(cores); r=; [ $k -lt $n ] && r=\"taskset -c $((n-k))-$((n-1))\"; chrt -i 0 true 2>/dev/null && r=\"$r chrt -i 0\"; ionice -c 3 true 2>/dev/null && r=\"$r ionice -c 3\"; MM_OFFLOAD_JOB=\(job.id) $r timeout --foreground -k 10 3600 nice -n 19 sh \"$J/job.sh\" \(out); echo $? > \"$J/exit.new\"; mv \"$J/exit.new\" \"$J/exit\"; trap \"\" TERM; kill -TERM 0"
         return """
         umask 077; J="\(dir)"
         cat > "$J/job.sh" <<'MACMASTER_END'
         \(script)
         MACMASTER_END
+        cat > "$J/guard.sh" <<'MACMASTER_END'
+        \(OffloadGuard.script)
+        MACMASTER_END
         : > "$J/out"; : > "$J/err"
         setsid nohup sh -c \(q(wrap)) < /dev/null > /dev/null 2>&1 &
         echo $! > "$J/pid"
+        setsid nohup sh "$J/guard.sh" \(job.id) < /dev/null > /dev/null 2>&1 &
+        echo $! > "$J/guard"
 
         """
     }
@@ -222,14 +256,15 @@ final class OffloadRunner {
                 usleep(40_000)
                 if let s = stopSignal() {
                     running.forEach { $0.terminate() }
-                    _ = remote.run("p=$(cat \"\(dir)/pid\"); kill -TERM -$p; sleep 1; kill -KILL -$p 2>/dev/null; true\n", timeout: 15)
+                    _ = remote.run("p=$(cat \"\(dir)/pid\"); kill -TERM -$p; kill -CONT -$p; sleep 1; kill -KILL -$p 2>/dev/null; true\n", timeout: 15)
                     return .stopped(s)
                 }
             }
-            let r = remote.run("cd \"\(dir)\" 2>/dev/null || { echo gone; exit 0; }; if [ -f exit ]; then cat exit; elif kill -0 \"$(cat pid)\" 2>/dev/null; then echo running; else echo gone; fi\n", timeout: 20)
+            let r = remote.run("cd \"\(dir)\" 2>/dev/null || { echo gone; exit 0; }; if [ -f moved ]; then echo \"moved $(cat moved)\"; elif [ -f exit ]; then cat exit; elif ! kill -0 \"$(cat guard)\" 2>/dev/null && sleep 1 && [ ! -f exit ]; then kill -KILL -\"$(cat pid)\"; echo moved; elif kill -0 \"$(cat pid)\" 2>/dev/null; then echo running; else echo gone; fi\n", timeout: 20)
             if r.status == 0 {
                 lostAt = nil
                 let t = r.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if t.hasPrefix("moved") { return .runHere(OffloadGuard.explain(String(t.dropFirst(6)), name: host.name)) }
                 if t == "gone" { return .runHere("the job disappeared from \(host.name)") }
                 if let c = Int32(t) {
                     for s in streams {
@@ -280,7 +315,7 @@ final class OffloadRunner {
         let script = """
         cd "\(dir)" || exit 0
         tail -c +\(s.count + 1) -f \(s.name) < /dev/null & t=$!
-        while [ ! -f exit ] && kill -0 "$(cat pid)" 2>/dev/null; do sleep 0.2; done
+        while [ ! -f exit ] && [ ! -f moved ] && kill -0 "$(cat pid)" 2>/dev/null && kill -0 "$(cat guard)" 2>/dev/null; do sleep 0.2; done
         sleep 0.2; kill $t
 
         """

@@ -57,11 +57,10 @@ struct OffloadRemote {
     """
 
     /// What it is and how busy it is. Changes nothing there.
-    static let probe = findTools + """
+    static let probe = OffloadGuard.measure + findTools + """
     echo "os=$(. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-$(uname -s)}")"
     echo "kernel=$(uname -s)"
     echo "cores=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN)"
-    echo "load=$(cut -d' ' -f1 /proc/loadavg 2>/dev/null)"
     awk '/^MemTotal/{print "mem=" $2} /^MemAvailable/{print "free=" $2}' /proc/meminfo 2>/dev/null
     echo "disk=$(df -Pk "$HOME" | awk 'NR==2{print $4}')"
     r=0; for f in "$HOME"/.macmaster/jobs/*/pid; do [ -f "$f" ] && [ ! -f "${f%pid}exit" ] && kill -0 "$(cat "$f")" 2>/dev/null && r=$((r+1)); done; echo "jobs=$r"
@@ -100,8 +99,8 @@ struct OffloadRemote {
 
     /// Everything MacMaster ever put there is in this one folder. Running jobs are ended first.
     static let removeAll = """
-    for f in "$HOME"/.macmaster/jobs/*/pid; do [ -f "$f" ] && [ ! -f "${f%pid}exit" ] && kill -TERM -"$(cat "$f")" 2>/dev/null; done
-    sleep 1; rm -rf "$HOME/.macmaster"
+    for f in "$HOME"/.macmaster/jobs/*/pid; do [ -f "$f" ] && [ ! -f "${f%pid}exit" ] && { kill -TERM -"$(cat "$f")"; kill -CONT -"$(cat "$f")"; } 2>/dev/null; done
+    sleep 2; rm -rf "$HOME/.macmaster"
 
     """
 }

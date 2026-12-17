@@ -7,7 +7,7 @@ T=$(mktemp -d); T=${T:A}; C=mm-offload-test-$$; IMG=${MM_TEST_IMAGE:-python:3.12
 trap 'docker rm -f $C >/dev/null 2>&1; rm -rf $T' EXIT
 F=Sources/MacMaster/Features/Offload
 swiftc -O -swift-version 5 -sdk /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk -target arm64-apple-macos14 \
-  $F/{OffloadCore,OffloadRemote,OffloadRunner,OffloadCLI,OffloadClaude}.swift Sources/MacMaster/Core/System/Shell.swift scripts/offload-selftest/main.swift -o $T/mm || exit 1
+  $F/{OffloadCore,OffloadRemote,OffloadRunner,OffloadCLI,OffloadClaude,OffloadGuard}.swift Sources/MacMaster/Core/System/Shell.swift scripts/offload-selftest/main.swift -o $T/mm || exit 1
 $T/mm --rules || exit 1
 docker image inspect $IMG >/dev/null 2>&1 || { echo "SKIPPED the Linux part: no Docker or no $IMG"; exit 0; }
 docker run -d --rm --network none --name $C --pull never $IMG sleep 3000 >/dev/null || exit 1
@@ -65,10 +65,25 @@ touch $T/offline; docker exec $C true; perl -e 'select(undef,undef,undef,1)'; rm
 $T/mm jobs | sed 's/^/    /' | head -3; ok "mm jobs shows it running" '$T/mm jobs | head -1 | grep -q "running on Box"'
 kill -TERM $pid; wait $pid; code=$?; perl -e 'select(undef,undef,undef,1.5)'
 ok "stopping it here stops it there (exit $code)" '[ $code = 143 ] && [ -z "$(docker exec $C sh -c "cat /proc/[0-9]*/cmdline 2>/dev/null | tr \"\\0\" \" \" | grep -o \"job[.]sh\"")" ]'
-rm src/.slow; touch $T/offline; npm run build > $T/o 2>&1; code=$?; rm $T/offline; ok "server unreachable: runs here" '[ $code = 0 ] && grep -q "LOCAL npm run build" $T/o'
+rm src/.slow; touch $T/offline; npm run build > $T/o 2>&1; code=$?; rm $T/offline; rm -rf $T/store/offline; ok "server unreachable: runs here" '[ $code = 0 ] && grep -q "LOCAL npm run build" $T/o'
 conf false; npm run build > $T/o 2>&1; ok "project not allowed: stays here, silently" '[ "$(cat $T/o)" = "LOCAL npm run build" ]'
 conf; npm run build > $T/o 2>&1; ok "a command known to be quick stays here" '[ "$(cat $T/o)" = "LOCAL npm run build" ]'
 rm -rf $T/store/history
 conf true ',"sendEnv":false'; echo S=1 > .env; docker exec $C sh -c 'sed -i "s/^build) /build) ls -A; /" /root/.local/bin/npm'; npm run build > $T/o 2>&1
 ok "secrets never sent (.env, x.pem)" 'grep -q package.json $T/o && ! grep -qE "^\.env|x\.pem" $T/o'
+# The guard, against other work in the container
+$T/mm --guard | docker exec -i $C sh -c 'cat > /root/guard.sh'
+cat > $T/g.sh <<'G'
+n=$(grep -c '^cpu[0-9]' /proc/stat); J=$HOME/.macmaster/jobs/job-1; rm -rf $J; mkdir -p $J
+MM_OFFLOAD_JOB=job-1 setsid sh -c 'i=0; while [ $i -lt '$n' ]; do sh -c "while :; do :; done" & i=$((i+1)); done; setsid sh -c "while :; do :; done" & wait' & echo $! > $J/pid
+MM_GUARD_WAIT=4 setsid sh $HOME/guard.sh job-1 & g=$!
+sleep 4; a=$(awk '/^cpu /{print $2+$3+$4+$7+$8+$9, $5+$6}' /proc/stat); sleep 4; b=$(awk '/^cpu /{print $2+$3+$4+$7+$8+$9, $5+$6}' /proc/stat)
+echo "$a $b" | awk '{d=$3-$1; i=$4-$2; printf "total=%d\n", d*100/(d+i)}'; cat $J/guard.state
+i=0; o=; while [ $i -lt $n ]; do sh -c 'while :; do :; done' & o="$o $!"; i=$((i+1)); done
+sleep 9; cat $J/moved; wait $g; kill $o; echo "left=$(grep -lzx MM_OFFLOAD_JOB=job-1 /proc/[0-9]*/environ 2>/dev/null | wc -l)"
+G
+docker exec -i $C sh < $T/g.sh > $T/g 2>/dev/null; sed 's/^/    /' $T/g
+ok "a job that wants every core leaves a fifth clear" '[ "$(sed -n "s/total=//p" $T/g)" -le 88 ] && [ "$(sed -n "s/total=//p" $T/g)" -ge 30 ]'
+ok "when other work needs the CPU the job is given back" 'grep -qx busy $T/g'
+ok "nothing of it left running, detached helpers included" 'grep -qx left=0 $T/g'
 cd /; [ $bad = 0 ] && echo "ALL PASSED" || { echo "SOME FAILED"; exit 1; }
