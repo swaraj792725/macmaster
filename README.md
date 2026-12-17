@@ -61,7 +61,7 @@ aging when your Mac lives on the charger.
 
 | | |
 |---|---|
-| <img src="docs/screenshots/mouse.png" width="440" alt="Mouse"> | **Mouse.** Smooth scrolling and reverse scrolling for external mice only (trackpads are untouched), button remapping with 30+ actions, and hold-and-drag actions such as switching Spaces or Mission Control. |
+| <img src="docs/screenshots/mouse.png" width="440" alt="Mouse"> | **Mouse.** Smooth scrolling and reverse scrolling for external mice only (trackpads are untouched), button remapping with 30+ actions, and trackpad-like gestures: hold a side button and drag to switch Spaces, open Mission Control or scroll. |
 | <img src="docs/screenshots/keyboard.png" width="440" alt="Keyboard"> | **Keyboard.** A Hyper key (Caps Lock becomes ⌃⌥⇧⌘, or Escape when tapped alone), app shortcuts, hot corners and extras. |
 | <img src="docs/screenshots/tiling.png" width="440" alt="Window Tiling"> | **Window Tiling.** Drag windows to snap zones, use snap layouts or keyboard shortcuts, move windows with a modifier key, and save layouts. |
 | | **Window Switcher.** Option-Tab switching with live window previews, plus window thumbnails when you hover over the Dock. |

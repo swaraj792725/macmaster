@@ -117,6 +117,13 @@ struct MouseButtonReadout: View {
                     Text(snap.now - snap.lastScrollTime < 5 ? snap.lastScrollDevice : "—").fontWeight(.medium)
                 }
                 .font(.callout)
+                HStack {
+                    Image(systemName: "hand.draw").foregroundStyle(.secondary)
+                    Text("Last gesture:").foregroundStyle(.secondary)
+                    Text(snap.lastGesture ?? "hold a side button and swipe").fontWeight(.medium)
+                        .foregroundStyle(snap.lastGesture == nil ? .secondary : .primary)
+                }
+                .font(.callout)
                 let recent = Array(snap.buttons.filter { $0.down }.suffix(4).reversed())
                 if recent.isEmpty {
                     Text("Press a mouse button to see its number here.")

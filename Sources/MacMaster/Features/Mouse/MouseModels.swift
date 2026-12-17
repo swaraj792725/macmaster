@@ -157,6 +157,15 @@ enum MouseActionKind: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Keeps stepping for as long as the drag goes on (volume, pages…). Other repeatable actions, such as
+    /// switching Spaces, fire once per swipe so one long drag never overshoots.
+    var stepsWhileDragging: Bool {
+        switch self {
+        case .pageUp, .pageDown, .nextTab, .prevTab, .undo, .redo, .volumeUp, .volumeDown: return true
+        default: return false
+        }
+    }
+
     /// Picker groups, in display order. `.none` is listed on its own above these.
     static let groups: [(title: String, kinds: [MouseActionKind])] = [
         ("Clicks", [.middleClick, .rightClick]),
@@ -186,10 +195,10 @@ enum MouseDragMode: String, Codable, CaseIterable, Identifiable, Sendable {
     var detail: String {
         switch self {
         case .none: return "Moving the mouse while holding the button does nothing special."
-        case .spaces: return "Drag left or right to switch Spaces (like a trackpad swipe), up for Mission Control, down for App Exposé."
-        case .scroll: return "Hold and move the mouse to scroll the content under the pointer in any direction."
+        case .spaces: return "Drag left or right to switch Spaces (like a trackpad swipe), up for Mission Control, down for App Exposé. One swipe moves one Space; a quick flick is enough."
+        case .scroll: return "Hold and move the mouse to scroll the content under the pointer in any direction. Let go while moving and it keeps gliding."
         case .horizontalScroll: return "Hold and move left or right to scroll sideways. Handy for timelines and wide tables."
-        case .custom: return "Pick an action for each drag direction. Fires once per drag distance."
+        case .custom: return "Pick an action for each direction. Fires once per swipe; volume, pages, tabs and undo keep stepping while you drag."
         }
     }
 }
@@ -260,6 +269,20 @@ struct MouseButtonMapping: Codable, Equatable, Sendable {
 
     init() {}
 
+    init(click: MouseActionKind, drag: MouseDragMode) {
+        self.click = MouseAction(click)
+        self.drag = drag
+    }
+
+    func action(_ d: MouseSwipeDirection) -> MouseAction {
+        switch d {
+        case .left: return dragLeft
+        case .right: return dragRight
+        case .up: return dragUp
+        case .down: return dragDown
+        }
+    }
+
     /// True when we need to intercept this button at all.
     var isManaged: Bool {
         click.kind != .none || doubleClick.kind != .none || hold.kind != .none || drag != .none
@@ -298,9 +321,12 @@ struct MouseConfig: Codable, Equatable, Sendable {
     var preciseFactor = 0.3
     var fastFactor = 3.0
     // Buttons (keys are `mouseEventButtonNumber`: 2 = middle, 3 = button 4, 4 = button 5 …)
-    var mappings: [Int: MouseButtonMapping] = [:]
-    /// Distance (points) a held button must travel before a drag action fires.
-    var gestureThreshold = 60.0
+    var mappings: [Int: MouseButtonMapping] = MouseConfig.recommendedMappings
+    /// Distance (points) a held button must travel before a drag action fires. Fast flicks need less.
+    var gestureThreshold = MouseConfig.defaultThreshold
+    /// Sideways drags in "Switch Spaces" mode move the Space along with the mouse.
+    var fluidSpaces = true
+    var version = MouseConfig.currentVersion
     // Legacy single "gesture button" (before per-button drag modes). Migrated into `mappings` on load.
     var gestureEnabled = false
     var gestureButton = 2
@@ -313,9 +339,20 @@ struct MouseConfig: Codable, Equatable, Sendable {
     var customPointerSpeed = false
     var pointerSpeed = 0.6875
 
+    static let currentVersion = 2
+    static let defaultThreshold = 40.0
+    static let thresholdRange = 20.0...120.0
+    /// Works on any mouse with side buttons: Back and Forward still click as usual, and holding them adds
+    /// gestures. The middle button is left alone because many apps use it for dragging.
+    static let recommendedMappings: [Int: MouseButtonMapping] = [
+        3: MouseButtonMapping(click: .back, drag: .spaces),
+        4: MouseButtonMapping(click: .forward, drag: .scroll),
+    ]
+
     init() {}
 
     enum CodingKeys: String, CodingKey {
+        case version, fluidSpaces
         case reverseVertical, reverseHorizontal, smoothEnabled, smoothness, speed, acceleration, inertia
         case shiftHorizontal, optionPrecise, controlFast, commandZoomPassthrough, preciseFactor, fastFactor
         case mappings
@@ -343,6 +380,9 @@ struct MouseConfig: Codable, Equatable, Sendable {
         v(.gestureUp, &gestureUp); v(.gestureDown, &gestureDown)
         v(.disableAcceleration, &disableAcceleration); v(.customPointerSpeed, &customPointerSpeed)
         v(.pointerSpeed, &pointerSpeed)
+        v(.fluidSpaces, &fluidSpaces)
+        version = 1
+        v(.version, &version)
 
         if gestureEnabled {
             var m = mappings[gestureButton] ?? MouseButtonMapping()
@@ -354,6 +394,15 @@ struct MouseConfig: Codable, Equatable, Sendable {
             }
             gestureEnabled = false
         }
+
+        if version < 2 {
+            // Swipes used to repeat every `gestureThreshold` points, so people raised it to stop overshooting
+            // and then short swipes did nothing. One swipe now fires once, so start from the new default.
+            gestureThreshold = Self.defaultThreshold
+            if mappings.isEmpty { mappings = Self.recommendedMappings }
+        }
+        version = Self.currentVersion
+        gestureThreshold = min(max(gestureThreshold, Self.thresholdRange.lowerBound), Self.thresholdRange.upperBound)
     }
 }
 
@@ -401,7 +450,13 @@ final class MouseSettings: ObservableObject {
 
     func mapping(_ button: Int) -> MouseButtonMapping { config.mappings[button] ?? MouseButtonMapping() }
 
-    func resetAll() {
-        config = MouseConfig()
+    /// The recommended settings. Scroll direction is personal taste, so it stays as it is.
+    var recommended: MouseConfig {
+        var c = MouseConfig()
+        c.reverseVertical = config.reverseVertical
+        c.reverseHorizontal = config.reverseHorizontal
+        return c
     }
+
+    func useRecommended() { config = recommended }
 }

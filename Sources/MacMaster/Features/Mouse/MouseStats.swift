@@ -116,6 +116,8 @@ struct MouseTelemetrySnapshot: Sendable {
     var buttons: [MouseTelemetryButtonEvent] = []
     var lastScrollDevice: String = "—"
     var lastScrollTime: Double = 0
+    var lastGesture: String?
+    var lastGestureTime: Double = 0
     var now: Double = 0
 }
 
@@ -131,6 +133,8 @@ final class MouseTelemetry: @unchecked Sendable {
         var buttons: [MouseTelemetryButtonEvent] = []
         var device = "—"
         var deviceTime = 0.0
+        var gesture: String?
+        var gestureTime = 0.0
     }
     private let state = OSAllocatedUnfairLock(initialState: State())
 
@@ -174,6 +178,15 @@ final class MouseTelemetry: @unchecked Sendable {
         }
     }
 
+    func recordGesture(_ direction: MouseSwipeDirection, result: String) {
+        let t = Self.now()
+        state.withLock {
+            guard $0.recording else { return }
+            $0.gesture = "\(direction.arrow) \(result)"
+            $0.gestureTime = t
+        }
+    }
+
     /// Seconds since the last recorded scroll or button event (or a held button).
     var idleSeconds: Double {
         let t = Self.now()
@@ -189,7 +202,8 @@ final class MouseTelemetry: @unchecked Sendable {
         let t = Self.now()
         return state.withLock {
             MouseTelemetrySnapshot(raw: $0.raw, smoothed: $0.smoothed, buttons: $0.buttons,
-                                   lastScrollDevice: $0.device, lastScrollTime: $0.deviceTime, now: t)
+                                   lastScrollDevice: $0.device, lastScrollTime: $0.deviceTime,
+                                   lastGesture: $0.gesture, lastGestureTime: $0.gestureTime, now: t)
         }
     }
 }

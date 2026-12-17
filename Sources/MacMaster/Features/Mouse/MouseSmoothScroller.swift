@@ -56,6 +56,12 @@ final class MouseSmoothScroller: @unchecked Sendable {
     private static let idleGap = 0.11          // seconds without wheel input → hand over to momentum
     private static let tauUp = 0.035           // soft-start time constant
     private static let frameInterval = 1.0 / 120
+    private static let momentumStretch = 1.45
+    private static let flingTau = 0.22
+    private static let minFling = 120.0, maxFling = 6000.0
+    /// Slowest glide (points per second). A pure exponential tail crawls through its last pixels one by one,
+    /// which looks like stutter; this finishes it cleanly.
+    private static let minGlide = 60.0
     /// Animating but no frame for this long → the ticker is dead; drop the glide and let the wheel through.
     private static let stallGap = 0.5
 
@@ -63,6 +69,8 @@ final class MouseSmoothScroller: @unchecked Sendable {
     private let source = CGEventSource(stateID: .privateState)
     private let tickQueue = DispatchQueue(label: "mm.mouse.scroll.tick", qos: .userInteractive)
     private var ticker: DispatchSourceTimer?   // tickQueue only
+    /// Set once before use; the self-test replaces it.
+    var post: (CGEvent) -> Void = { $0.post(tap: .cgSessionEventTap) }
     private let stats = MouseStatsStore.shared
     private let telemetry = MouseTelemetry.shared
 
@@ -121,6 +129,34 @@ final class MouseSmoothScroller: @unchecked Sendable {
         return true
     }
 
+    /// Starts a glide at the given speed (points per second), for a grab-and-drag that was let go while moving.
+    func fling(vy: Double, vx: Double, flags: CGEventFlags) {
+        guard hypot(vy, vx) >= Self.minFling else { return }
+        let now = Self.now()
+        func clamp(_ v: Double) -> Double { max(-Self.maxFling, min(Self.maxFling, v)) }
+        state.withLockUnchecked { s in
+            let ended = s.momentumBegan
+            s = State()
+            s.pendingMomentumEnd = ended
+            s.phase = .momentum
+            s.tau = Self.flingTau
+            s.velY = clamp(vy); s.velX = clamp(vx)
+            s.remY = s.velY * Self.flingTau * Self.momentumStretch
+            s.remX = s.velX * Self.flingTau * Self.momentumStretch
+            s.lastInput = now; s.lastStep = now
+            s.flags = flags.rawValue
+        }
+        ensureTickerRunning()
+    }
+
+    /// Stops a glide at once; the next frame sends its end event.
+    func halt() {
+        state.withLockUnchecked { s in
+            guard s.phase != .idle else { return }
+            s.remY = 0; s.remX = 0; s.velY = 0; s.velX = 0
+        }
+    }
+
     func shutdown() {
         tickQueue.sync {
             ticker?.cancel()
@@ -173,11 +209,12 @@ final class MouseSmoothScroller: @unchecked Sendable {
                 s.momentumBegan = false
             }
 
-            let tau = s.phase == .momentum ? s.tau * 1.45 : s.tau
+            let tau = s.phase == .momentum ? s.tau * Self.momentumStretch : s.tau
             let up = 1 - exp(-dt / Self.tauUp)
 
             func integrate(_ rem: inout Double, _ vel: inout Double) -> Double {
-                let target = rem / tau
+                guard rem != 0 else { vel = 0; return 0 }
+                let target = (rem < 0 ? -1 : 1) * max(abs(rem) / tau, Self.minGlide)
                 vel += (target - vel) * up
                 var d = vel * dt
                 if d * rem < 0 { d = 0 }
@@ -233,12 +270,12 @@ final class MouseSmoothScroller: @unchecked Sendable {
         if !outs.isEmpty {
             let flags = state.withLock { CGEventFlags(rawValue: $0.flags) }
             let loc = CGEvent(source: nil)?.location ?? .zero
-            for o in outs { post(o, flags: flags, location: loc) }
+            for o in outs { send(o, flags: flags, location: loc) }
         }
         if becameIdle { stopTickerIfIdle() }
     }
 
-    private func post(_ o: Out, flags: CGEventFlags, location: CGPoint) {
+    private func send(_ o: Out, flags: CGEventFlags, location: CGPoint) {
         guard let e = CGEvent(scrollWheelEvent2Source: source, units: .pixel, wheelCount: 2,
                               wheel1: o.dy, wheel2: o.dx, wheel3: 0) else { return }
         e.setIntegerValueField(.eventSourceUserData, value: mouseSyntheticMagic)
@@ -247,7 +284,7 @@ final class MouseSmoothScroller: @unchecked Sendable {
         e.setIntegerValueField(.scrollWheelEventMomentumPhase, value: o.momentumPhase)
         e.flags = flags
         e.location = location
-        e.post(tap: .cgSessionEventTap)
+        post(e)
         if o.dy != 0 || o.dx != 0 {
             stats.recordScroll(pixels: hypot(Double(o.dy), Double(o.dx)))
             telemetry.recordSmoothed(velocity: o.velocity)

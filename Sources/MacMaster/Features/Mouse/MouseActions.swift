@@ -34,9 +34,9 @@ enum MouseActionRunner {
         case .lockScreen:
             DispatchQueue.main.async { KeyboardSystemActions.lockScreen() }
         case .back:
-            key(33, flags: cmd)
+            navigate(back: true)
         case .forward:
-            key(30, flags: cmd)
+            navigate(back: false)
         case .spaceLeft:
             if !SystemHotkeys.post(.spaceLeft) { key(123, flags: ctrl) }
         case .spaceRight:
@@ -142,6 +142,25 @@ enum MouseActionRunner {
             e.post(tap: .cgSessionEventTap)
         }
     }
+
+    /// Code editors use ⌘[ and ⌘] to indent, so there Back and Forward go out as the mouse's own side
+    /// buttons (which they support) or, in Xcode, as its navigation shortcut.
+    private static func navigate(back: Bool) {
+        DispatchQueue.main.async {
+            let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
+            if app == "com.apple.dt.Xcode" {
+                key(back ? 123 : 124, flags: [.maskControl, .maskCommand])
+            } else if sideButtonApps.contains(where: { app.hasPrefix($0) }) {
+                replayClick(button: back ? 3 : 4)
+            } else {
+                key(back ? 33 : 30, flags: .maskCommand)
+            }
+        }
+    }
+
+    private static let sideButtonApps = ["com.microsoft.VSCode", "com.todesktop.230313mzl4w4u92" /* Cursor */,
+                                         "com.vscodium", "com.exafunction.windsurf", "com.jetbrains.",
+                                         "com.google.android.studio"]
 
     // MARK: System features
 

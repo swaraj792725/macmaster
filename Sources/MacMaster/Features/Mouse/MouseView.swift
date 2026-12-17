@@ -4,6 +4,7 @@ struct MouseView: View {
     @ObservedObject private var settings = MouseSettings.shared
     @ObservedObject private var engine = MouseEngine.shared
     @State private var selectedButton = 3
+    @State private var confirmReset = false
 
     var body: some View {
         Page(jump: [PageJump("mouse.scrolling", "Scrolling"), PageJump("mouse.buttons", "Buttons"),
@@ -13,6 +14,14 @@ struct MouseView: View {
                        symbol: "computermouse.fill", colors: Theme.Palette.mouse) {
                 HStack(spacing: 12) {
                     StatusPill(text: engine.status.text, color: statusColor)
+                    Button("Use recommended") { confirmReset = true }
+                        .buttonStyle(.mmSecondary)
+                        .disabled(settings.config == settings.recommended)
+                        .confirmationDialog("Use the recommended mouse settings?", isPresented: $confirmReset) {
+                            Button("Use recommended settings") { settings.useRecommended() }
+                        } message: {
+                            Text("This replaces your scrolling, button and pointer settings. Your scroll direction stays as it is.")
+                        }
                     Toggle("", isOn: $settings.enabled)
                         .toggleStyle(.switch).labelsHidden()
                 }
@@ -169,9 +178,11 @@ struct MouseView: View {
                     HStack {
                         Text(mouseButtonName(selectedButton)).font(.headline)
                         Spacer()
-                        Button("Reset button") { settings.config.mappings[selectedButton] = nil }
-                            .controlSize(.small)
-                            .disabled(settings.config.mappings[selectedButton] == nil)
+                        Button("Reset button") {
+                            settings.config.mappings[selectedButton] = MouseConfig.recommendedMappings[selectedButton]
+                        }
+                        .controlSize(.small)
+                        .disabled(settings.config.mappings[selectedButton] == MouseConfig.recommendedMappings[selectedButton])
                     }
                     MouseActionEditor(title: "Click", action: mappingBinding(\.click))
                     MouseActionEditor(title: "Double click", action: mappingBinding(\.doubleClick))
@@ -216,9 +227,24 @@ struct MouseView: View {
         }
         if mode == .spaces || mode == .custom {
             HStack {
-                Text("Drag distance").frame(width: 110, alignment: .leading).foregroundStyle(.secondary)
-                Slider(value: $settings.config.gestureThreshold, in: 20...200).frame(maxWidth: 200)
+                Text("Swipe distance").frame(width: 110, alignment: .leading).foregroundStyle(.secondary)
+                Slider(value: $settings.config.gestureThreshold, in: MouseConfig.thresholdRange).frame(maxWidth: 200)
                 Text("\(Int(settings.config.gestureThreshold)) pt").monospacedDigit().frame(width: 48, alignment: .trailing)
+                Text("Shorter is more sensitive").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        if mode == .spaces {
+            HStack(alignment: .top) {
+                Spacer().frame(width: 110)
+                Toggle(isOn: $settings.config.fluidSpaces) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Spaces follow the mouse")
+                        Text("The Space slides along as you drag, like on a trackpad. If macOS doesn’t accept that, MacMaster switches with the normal animation instead.")
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .toggleStyle(.mmSwitch)
+                .onChange(of: settings.config.fluidSpaces) { _, on in if on { MouseSpaceSwipe.shared.retry() } }
             }
         }
         if mode == .custom {

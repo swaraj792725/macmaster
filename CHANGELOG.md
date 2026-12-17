@@ -4,6 +4,25 @@ All notable changes to MacMaster are listed here. Versions follow [Semantic Vers
 The app reads this file for its "What's New" window, so keep the format: `## [x.y.z] - YYYY-MM-DD`,
 then `### Group` headings with `- ` bullets.
 
+## [0.6.2] - 2026-12-17
+
+### Added
+- **Mouse: Spaces follow the mouse.** Hold a side button and drag sideways, and the Space slides along with your hand like on a trackpad. If macOS doesn't accept it, MacMaster switches with the normal animation instead.
+- **Mouse: gestures out of the box.** Side buttons still click Back and Forward. Hold Back and drag to switch Spaces, open Mission Control (up) or App Exposé (down); hold Forward and drag to scroll. Applies to new installs and to setups with no buttons configured.
+- **Mouse: Use recommended.** One button puts scrolling, buttons and pointer back to the best settings and keeps your scroll direction.
+- The mouse test area shows the last gesture it recognized.
+
+### Changed
+- One swipe moves one Space, however long the drag. Pause or reverse for the next one. Volume, pages, tabs and undo still step while you drag.
+- Swipe distance starts at 40 pt, and a quick flick needs even less. Saved distances are reset to this once, because the old value meant something else.
+- Back and Forward navigate in code editors instead of indenting the line.
+
+### Fixed
+- Mouse gestures that did nothing: short or fast drags are no longer swallowed, and a missed button release no longer blocks the next gesture or freezes the pointer.
+- Drag scrolling keeps gliding when you let go while moving, and pressing a button stops the glide.
+- Slow wheel turns scroll a full step instead of barely moving, and the end of a glide no longer stutters.
+- Scrolling and gestures stay smooth while MacMaster has no window open.
+
 ## [0.6.1] - 2026-12-14
 
 ### Added
