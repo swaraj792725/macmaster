@@ -13,7 +13,7 @@ enum AppSearchIndex {
         + updatesEntries + soundEntries + captureEntries + commandBarEntries + diskMapEntries + portsEntries
         + timerEntries + notesEntries + teleprompterEntries + privacyGuardEntries + dictationEntries
         + windowExtrasEntries + clipboardExtrasEntries + devToolsEntries + guardEntries
-        + batteryInsightEntries + menuBarIconStyleEntries + remoteScreenEntries
+        + batteryInsightEntries + menuBarIconStyleEntries + remoteScreenEntries + computersEntries
 
     // MARK: Clean & Optimize
 
@@ -294,6 +294,14 @@ enum AppSearchIndex {
         SearchEntry(.battery, crumb: "Time on battery", "Battery forecast", "reach 20% around full charge lasts hours"),
         SearchEntry(.battery, crumb: "Time on battery", "Time above 90% this week", "charge habit charge limit"),
         SearchEntry(.battery, crumb: "Energy users", "Biggest energy users this week", "apps battery drain cpu helper processes today 7 days"),
+    ]
+
+    // MARK: Other Computers
+
+    private static let computersEntries: [SearchEntry] = [
+        SearchEntry(.computers, crumb: "Computers", "Connect a server", "ssh ubuntu linux cloud add computer", anchor: "computers.hosts"),
+        SearchEntry(.computers, crumb: "Projects", "Projects that may be sent", "env secrets git allow", anchor: "computers.projects"),
+        SearchEntry(.computers, crumb: "Automatic", "Connect Claude Code", "claude hook terminal build test automatic", anchor: "computers.claude"),
     ]
 
     // MARK: Remote Screen

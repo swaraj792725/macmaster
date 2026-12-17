@@ -2,7 +2,15 @@ import SwiftUI
 import ServiceManagement
 import ApplicationServices
 
+/// The app, or its command-line side when started as `mm` or as a stand-in for a tool (see OffloadCLI).
 @main
+enum Entry {
+    static func main() {
+        if OffloadCLI.handles(CommandLine.arguments) { OffloadCLI.main(CommandLine.arguments) }
+        MacMasterApp.main()
+    }
+}
+
 struct MacMasterApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
@@ -115,6 +123,7 @@ enum Services {
         if isSnapshotRun { return }
         FrontAppTracker.start()
         GuardEngine.shared.start()
+        OffloadManager.shared.start()
         AppUsageTracker.shared.start()
         EnergyUsageTracker.shared.start()
         CleanerScheduler.shared.start()

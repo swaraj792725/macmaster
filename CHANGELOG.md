@@ -4,6 +4,16 @@ All notable changes to MacMaster are listed here. Versions follow [Semantic Vers
 The app reads this file for its "What's New" window, so keep the format: `## [x.y.z] - YYYY-MM-DD`,
 then `### Group` headings with `- ` bullets.
 
+## [Unreleased]
+
+### Added
+- **Other Computers: heavy builds and tests run on your server.** Connect a Linux computer you reach with SSH, choose your projects, and `npm`, `pnpm`, `yarn`, `bun`, `npx`, `cargo` and `go` builds, tests and type checks go there by themselves. The command stays open on the Mac with the same output and exit code, and the results land in your project.
+- Other Computers connects to Claude Code with one button, so Claude's heavy commands are sent too and Claude still sees them as its own.
+- If the other computer is busy, offline, missing a tool or fails at something this Mac can do, the command runs on the Mac as usual.
+- Nothing is installed on the other computer. Everything stays in `~/.macmaster`, job files are deleted when a job ends, and one button removes the rest.
+- Secrets such as `.env`, keys and `.npmrc` are never sent unless you allow a project's `.env` files. Files you edit while a job runs are never replaced.
+- `mm run`, `mm jobs`, `mm log` and `mm stop` for the terminal.
+
 ## [0.6.2] - 2026-12-17
 
 ### Added

@@ -244,6 +244,7 @@ extension AppSection {
         case .wifi: "signal speed ip address ssid network"
         case .controlcenter: "apple control center clock redirect hide apple icons wifi battery"
         case .clock: "time date calendar world clock time zone format"
+        case .computers: "server ssh offload remote build cpu power ubuntu linux cloud claude npm cargo jobs"
         case .remote: "remote desktop screen sharing vnc view control browser phone ipad display qr pin teamviewer anydesk sidecar"
         case .permissions: "accessibility screen recording privacy access"
         }

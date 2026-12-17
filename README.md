@@ -74,6 +74,8 @@ aging when your Mac lives on the charger.
 | <img src="docs/screenshots/tools.png" width="440" alt="Toolbox"> | **Toolbox.** Large & old files, a duplicate finder, a startup manager, Keep Awake, quick maintenance actions (flush DNS, restart Dock or Finder…), clipboard history and system info. |
 | <img src="docs/screenshots/clock.png" width="440" alt="Clock"> | **Clock.** A configurable menu bar clock, a second time zone, world clocks with a day/night map, a calendar and your upcoming events. |
 
+**Other Computers.** Heavy builds and tests (`npm`, `pnpm`, `yarn`, `bun`, `cargo`, `go`) can run on a Linux computer you reach with SSH, also when Claude Code starts them. Output, exit code and results arrive as if they ran on the Mac. Nothing is installed there.
+
 Also included: Wi-Fi details with network automations and Instant Hotspot, and a Drop Shelf for files you drag around.
 
 ### New in 0.5: launcher, sound, capture and more
@@ -130,6 +132,7 @@ MacMaster asks for a permission only when you turn on a feature that needs it.
 
 - No account, no analytics, no crash reporting and no ads.
 - The only network request MacMaster makes on its own is the daily update check to the GitHub Releases API, and you can turn it off.
+- Other Computers is off until you connect one. Then the files of projects you allow go to that computer over SSH, and nowhere else. `.env` files and keys stay here unless you allow them.
 - Nothing is removed until you review it. The Uninstaller moves apps and their files to the Trash by default.
 
 ## Build from source
