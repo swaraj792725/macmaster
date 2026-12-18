@@ -167,13 +167,14 @@ struct OptimizerMeasure: Codable, Sendable {
     var memFree: UInt64
     var diskFree: Int64
     var diskTotal: Int64
+    var swapUsed: UInt64? = nil
 
     static func read() -> OptimizerMeasure {
         let m = MemoryReader.read()
         let v = try? URL(fileURLWithPath: "/").resourceValues(forKeys: [.volumeAvailableCapacityKey, .volumeTotalCapacityKey])
         return OptimizerMeasure(memTotal: m.total, memUsed: m.used, memCached: m.cached, memFree: m.free,
                                 diskFree: Int64(v?.volumeAvailableCapacity ?? 0),
-                                diskTotal: Int64(v?.volumeTotalCapacity ?? 0))
+                                diskTotal: Int64(v?.volumeTotalCapacity ?? 0), swapUsed: m.swapUsed)
     }
 }
 

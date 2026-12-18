@@ -1,5 +1,8 @@
 import AppKit
 import CoreGraphics
+import os
+
+private let actionLog = Logger(subsystem: "com.macmaster.app", category: "mouse")
 
 /// Magic value stamped on every synthetic event we post so our own tap ignores them.
 let mouseSyntheticMagic: Int64 = 0x4D4D_4D4F_5553_4531
@@ -37,10 +40,8 @@ enum MouseActionRunner {
             navigate(back: true)
         case .forward:
             navigate(back: false)
-        case .spaceLeft:
-            if !SystemHotkeys.post(.spaceLeft) { key(123, flags: ctrl) }
-        case .spaceRight:
-            if !SystemHotkeys.post(.spaceRight) { key(124, flags: ctrl) }
+        case .spaceLeft, .spaceRight:
+            switchSpace(right: action.kind == .spaceRight)
         case .lookUp:
             key(2, flags: [ctrl, cmd])
         case .smartZoom:
@@ -128,6 +129,29 @@ enum MouseActionRunner {
             e.setIntegerValueField(.mouseEventClickState, value: 1)
             e.setIntegerValueField(.eventSourceUserData, value: mouseSyntheticMagic)
             e.post(tap: .cgSessionEventTap)
+        }
+    }
+
+    /// Sends the Space shortcut and checks that the Space moved. If it didn't although there was one to go to, the
+    /// arrow keys are tried, and the result is logged so a failing switch can be found.
+    private static func switchSpace(right: Bool) {
+        let at = CGEvent(source: nil)?.location ?? .zero
+        let before = MouseSpaceSwipe.readSpaces(at: at)
+        if !SystemHotkeys.post(right ? .spaceRight : .spaceLeft) { key(right ? 124 : 123, flags: .maskControl) }
+        guard let before, let i = before.index, before.ids.indices.contains(right ? i + 1 : i - 1) else {
+            actionLog.notice("Space \(right ? "right" : "left", privacy: .public): already at the last one")
+            return
+        }
+        DispatchQueue.global(qos: .userInteractive).asyncAfter(deadline: .now() + 0.9) {
+            if MouseSpaceSwipe.readSpaces(at: at)?.current != before.current {
+                actionLog.notice("Space \(right ? "right" : "left", privacy: .public): switched")
+                return
+            }
+            key(right ? 124 : 123, flags: .maskControl)
+            DispatchQueue.global(qos: .userInteractive).asyncAfter(deadline: .now() + 0.9) {
+                let moved = MouseSpaceSwipe.readSpaces(at: at)?.current != before.current
+                actionLog.error("Space \(right ? "right" : "left", privacy: .public): shortcut did nothing; arrow keys \(moved ? "worked" : "did nothing too", privacy: .public)")
+            }
         }
     }
 

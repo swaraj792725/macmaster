@@ -424,6 +424,12 @@ struct OptimizerResultView: View {
                     title: "Memory used", symbol: "memorychip", colors: OptimizerCategory.memory.colors,
                     before: Fmt.bytes(result.before.memUsed), after: Fmt.bytes(result.after.memUsed),
                     delta: result.memoryFreed > 0 ? "\(Fmt.bytes(result.memoryFreed)) freed" : nil, improved: result.memoryFreed > 0)
+                if let a = result.before.swapUsed, let b = result.after.swapUsed, max(a, b) > 256 << 20 {
+                    OptimizerCompareTile(
+                        title: "Swapped to disk", symbol: "arrow.left.arrow.right.square", colors: OptimizerCategory.memory.colors,
+                        before: Fmt.bytes(a), after: Fmt.bytes(b),
+                        delta: a > b + 64 << 20 ? "\(Fmt.bytes(a - b)) less" : nil, improved: a > b + 64 << 20)
+                }
                 OptimizerCompareTile(
                     title: "Disk free", symbol: "internaldrive", colors: OptimizerCategory.disk.colors,
                     before: Fmt.bytes(result.before.diskFree), after: Fmt.bytes(result.after.diskFree),

@@ -25,7 +25,13 @@ struct OptimizerUsage: Identifiable, Sendable {
     var isApp: Bool
     var isFrontmost: Bool
     var isUserOwned: Bool
+    /// Background processes only: what it runs ("grug maintain", "mlx_lm.server"), and when it started.
+    var task: String? = nil
+    var started: Date? = nil
     var id: pid_t { pid }
+
+    /// "mlx_lm.server (python3)" says more than "python3".
+    var label: String { task.map { "\($0) (\(name))" } ?? name }
 }
 
 struct OptimizerBlocker: Sendable, Identifiable {
@@ -93,6 +99,37 @@ enum OptimizerProc {
             ptr.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V4, $0) }
         }
         return rc == 0 ? info.ri_phys_footprint : 0
+    }
+
+    /// The app macOS holds responsible for a process (Docker for its virtual machine). The pid itself if none.
+    static func responsible(_ pid: pid_t) -> pid_t {
+        typealias F = @convention(c) (pid_t) -> pid_t
+        guard let f = responsibleFn else { return pid }
+        return unsafeBitCast(f, to: F.self)(pid)
+    }
+    private nonisolated(unsafe) static let responsibleFn = dlsym(dlopen(nil, RTLD_NOW), "responsibility_get_pid_responsible_for_pid")
+
+    static func started(_ pid: pid_t) -> Date? {
+        var info = proc_bsdinfo()
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, Int32(MemoryLayout<proc_bsdinfo>.size)) > 0 else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(info.pbi_start_tvsec))
+    }
+
+    /// Stops several background processes, gently first. Skips any that are no longer the same program.
+    static func stop(_ procs: [(pid: pid_t, path: String?)], name: String) async -> OptimizerOutcome {
+        var live = procs.filter { p in isUserProcess(p.pid) && (p.path == nil || ProcessReader.path(of: p.pid) == p.path) }
+        guard !live.isEmpty else { return OptimizerOutcome(ok: true, message: "Already gone") }
+        let total = live.count
+        for p in live { kill(p.pid, SIGCONT); kill(p.pid, SIGTERM) }
+        for _ in 0..<20 where !live.isEmpty {
+            try? await Task.sleep(for: .milliseconds(250))
+            live.removeAll { kill($0.pid, 0) != 0 }
+        }
+        for p in live { kill(p.pid, SIGKILL) }   // background leftovers with no window: nothing to save
+        try? await Task.sleep(for: .milliseconds(300))
+        live.removeAll { kill($0.pid, 0) != 0 }
+        return live.isEmpty ? OptimizerOutcome(ok: true, message: total == 1 ? "Stopped \(name)" : "Stopped \(total) copies of \(name)")
+            : OptimizerOutcome(ok: false, message: "\(live.count) of \(total) are still running")
     }
 
     /// Gracefully (or forcefully) quits a process. Verifies identity before touching a raw pid.
@@ -193,13 +230,21 @@ enum OptimizerAnalyzer {
             }
         }
 
+        // A virtual machine an app starts runs outside the app, but macOS holds the app responsible for it.
+        var ownerPath: [pid_t: String] = [:]
+        for pid in candidates {
+            let r = OptimizerProc.responsible(pid)
+            if r > 0, r != pid, let p = ProcessReader.path(of: r) { ownerPath[pid] = p }
+        }
         var assigned = Set<pid_t>()
         var out: [OptimizerUsage] = []
         let myPID = ProcessInfo.processInfo.processIdentifier
 
         for app in apps where app.isRegular {
             guard let bp = app.bundlePath, app.pid != myPID else { continue }
-            let members = candidates.filter { $0 == app.pid || (paths[$0]?.hasPrefix(bp + "/") ?? false) }
+            let members = candidates.filter { pid in
+                pid == app.pid || (paths[pid]?.hasPrefix(bp + "/") ?? false) || (ownerPath[pid]?.hasPrefix(bp + "/") ?? false)
+            }
             assigned.formUnion(members)
             let mem = members.reduce(UInt64(0)) { $0 + (memory[$1] ?? 0) }
             let series = cpuSeries(members)
@@ -213,12 +258,14 @@ enum OptimizerAnalyzer {
 
         for pid in candidates where !assigned.contains(pid) && pid != myPID {
             let series = cpuSeries([pid])
-            guard (series.max() ?? 0) > 0.3 else { continue }   // only interesting stand-alone processes
+            // Only interesting stand-alone processes: busy ones, and ones holding a lot of memory.
+            guard (series.max() ?? 0) > 0.3 || (memory[pid] ?? 0) >= 150 << 20 else { continue }
             let owned = OptimizerProc.isUserProcess(pid)
             out.append(OptimizerUsage(
                 pid: pid, name: names[pid] ?? "pid \(pid)", bundleID: nil, path: paths[pid],
                 memory: memory[pid] ?? 0, cpuMin: series.min() ?? 0, cpuMax: series.max() ?? 0,
-                cpuAvg: series.reduce(0, +) / Double(n), isApp: false, isFrontmost: false, isUserOwned: owned))
+                cpuAvg: series.reduce(0, +) / Double(n), isApp: false, isFrontmost: false, isUserOwned: owned,
+                task: GuardScanner.task(of: pid), started: OptimizerProc.started(pid)))
         }
         snap.usage = out
 
@@ -301,6 +348,29 @@ enum OptimizerScoring {
             .sorted { $0.memory > $1.memory }
     }
 
+    /// Background programs nobody is waiting for: user-owned, no window, idle, holding a lot of memory.
+    static func idleBackground(_ s: OptimizerSnapshot) -> [OptimizerUsage] {
+        s.usage.filter { !$0.isApp && $0.isUserOwned && !isProtected($0) && $0.cpuAvg < 0.05 }
+    }
+
+    /// The same background command started again and again while the old copies never ended (a scheduled job
+    /// that hangs). Keeps the newest copy of each.
+    static func pileUps(_ s: OptimizerSnapshot) -> [(label: String, extra: [OptimizerUsage])] {
+        let groups = Dictionary(grouping: s.usage.filter { !$0.isApp && $0.isUserOwned && !isProtected($0) && $0.cpuAvg < 0.05 }) {
+            ($0.path ?? $0.name) + "|" + ($0.task ?? "")
+        }
+        return groups.values.compactMap { g in
+            guard g.count >= 3 else { return nil }
+            let sorted = g.sorted { ($0.started ?? .distantPast) > ($1.started ?? .distantPast) }
+            let extra = sorted.dropFirst().filter { Date().timeIntervalSince($0.started ?? Date()) > 1800 }
+            guard extra.count >= 2 else { return nil }
+            // A pool of workers starts together; leftovers of a hanging job start minutes apart.
+            let starts = extra.compactMap(\.started).sorted()
+            guard starts.count == extra.count, zip(starts, starts.dropFirst()).allSatisfy({ $1.timeIntervalSince($0) >= 60 }) else { return nil }
+            return (sorted[0].label, Array(extra))
+        }.sorted { $0.extra.reduce(0) { $0 + $1.memory } > $1.extra.reduce(0) { $0 + $1.memory } }
+    }
+
     /// Things the optimizer must never offer to quit.
     static func isProtected(_ u: OptimizerUsage) -> Bool {
         if let id = u.bundleID, ["com.apple.finder", "com.apple.dock", "com.apple.systemuiserver",
@@ -324,7 +394,8 @@ enum OptimizerScoring {
         if swapGB > 4 { mem += 8; if mem < 20 { memNote = String(format: "%.1f GB swapped to disk", swapGB) } }
         else if swapGB > 1 { mem += 4; memNote = String(format: "%.1f GB swapped to disk", swapGB) }
         else if swapGB > 0.25 { mem += 1 }
-        let idleGB = Double(OptimizerScoring.idleHeavyApps(s).reduce(UInt64(0)) { $0 + $1.memory }) / gb
+        let idleGB = Double((OptimizerScoring.idleHeavyApps(s) + OptimizerScoring.idleBackground(s).filter { $0.memory >= 500 << 20 })
+            .reduce(UInt64(0)) { $0 + $1.memory }) / gb
         if idleGB > 4 { mem += 4 } else if idleGB > 2 { mem += 2 }
         if mem > 0 && memNote == "Plenty of headroom" { memNote = "Idle apps are holding memory" }
         factors.append(OptimizerScoreFactor(id: "memory", title: "Memory", symbol: "memorychip", penalty: min(mem, 40),

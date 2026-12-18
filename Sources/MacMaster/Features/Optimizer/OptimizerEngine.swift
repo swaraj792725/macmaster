@@ -217,8 +217,10 @@ final class OptimizerEngine {
             }
         }
 
-        // 3. Measure & summarize
-        try? await Task.sleep(for: .milliseconds(1200))
+        // 3. Measure & summarize. Quit apps take a few seconds to hand their memory back.
+        let quitters = Set(selected.filter { $0.quitsApps || $0.id.hasPrefix("mem.pile.") }.map(\.id))
+        let stopped = tasks.contains { $0.status == .done && quitters.contains($0.id) }
+        try? await Task.sleep(for: .milliseconds(stopped ? 3500 : 1200))
         let after = await Task.detached { OptimizerMeasure.read() }.value
         let purged = tasks.contains { $0.id == "mem.purge" && $0.status == .done }
         let reports = tasks
@@ -250,12 +252,14 @@ final class OptimizerEngine {
 
     private static func makeResult(source: String, reports: [OptimizerTaskReport], before: OptimizerMeasure,
                                    after: OptimizerMeasure, scoreBefore: Int, scoreAfter: Int, purged: Bool) -> OptimizerResult {
-        var memFreed = max(0, Int64(before.memUsed) - Int64(after.memUsed))
-        if purged { memFreed += max(0, Int64(before.memCached) - Int64(after.memCached)) }
+        // Only what memory used really dropped by. A cleared file cache is not memory apps had.
+        let memFreed = max(0, Int64(before.memUsed) - Int64(after.memUsed))
+        let cache = purged ? max(0, Int64(before.memCached) - Int64(after.memCached)) : 0
         let diskFreed = max(0, after.diskFree - before.diskFree)
         let done = reports.filter { $0.status == .done }.count
         var parts = ["Completed \(done) of \(reports.count) task\(reports.count == 1 ? "" : "s")"]
-        if memFreed > 0 { parts.append("freed \(Fmt.bytes(memFreed)) of memory") }
+        if memFreed > 32 << 20 { parts.append("freed \(Fmt.bytes(memFreed)) of memory") }
+        if cache > 32 << 20 { parts.append("cleared \(Fmt.bytes(cache)) of file cache") }
         if diskFreed > 1 << 20 { parts.append("recovered \(Fmt.bytes(diskFreed)) of disk space") }
         if scoreAfter != scoreBefore { parts.append("score \(scoreBefore) to \(scoreAfter)") }
         return OptimizerResult(date: Date(), source: source, reports: reports, before: before, after: after,

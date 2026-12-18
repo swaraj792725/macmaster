@@ -40,16 +40,42 @@ enum OptimizerRecommender {
                 estimatedMemory: Int64(u.memory)))
         }
 
+        // Leftover copies of the same background job: the biggest win when a scheduled job keeps hanging.
+        var piled = Set<pid_t>()
+        for p in OptimizerScoring.pileUps(s).prefix(4) {
+            let mem = p.extra.reduce(UInt64(0)) { $0 + $1.memory }
+            guard mem >= 200 << 20 else { continue }
+            piled.formUnion(p.extra.map(\.pid))
+            let procs = p.extra.map { (pid: $0.pid, path: $0.path) }, label = p.label
+            out.append(OptimizerRecommendation(
+                id: "mem.pile.\(label)", title: "Stop \(p.extra.count) leftover copies of \(label)",
+                detail: "\(label) was started again and again, but \(p.extra.count) older copies never finished. Together they hold \(Fmt.bytes(mem)). The newest copy keeps running.",
+                category: .memory, impact: mem > 1 << 30 ? .high : .medium, gain: "Frees about \(Fmt.bytes(mem))",
+                symbol: "square.stack.3d.up.slash", safe: true,
+                apply: { await OptimizerProc.stop(procs, name: label) },
+                estimatedMemory: Int64(mem)))
+        }
+
+        // One background program holding a lot of memory while it does nothing (a local AI model, a dev server).
+        for u in OptimizerScoring.idleBackground(s).filter({ $0.memory >= 700 << 20 && !piled.contains($0.pid) }).sorted(by: { $0.memory > $1.memory }).prefix(4) {
+            let procs = [(pid: u.pid, path: u.path)], label = u.label
+            out.append(OptimizerRecommendation(
+                id: "mem.bg.\(u.pid)", title: "Stop \(label)",
+                detail: "\(label) runs in the background with no window and holds \(Fmt.bytes(u.memory)) while doing nothing. Stop it if you aren't using it; the tool that started it can start it again.",
+                category: .memory, impact: u.memory > 2 << 30 ? .high : .medium, gain: "Frees about \(Fmt.bytes(u.memory))",
+                symbol: "memorychip", quitsApps: true,
+                apply: { await OptimizerProc.stop(procs, name: label) },
+                estimatedMemory: Int64(u.memory)))
+        }
+
         let pressured = s.pressure >= 2 || s.swapUsed > 512 << 20 || s.memUsedFraction > 0.85
         if pressured {
             let cached = s.memCached
             out.append(OptimizerRecommendation(
-                id: "mem.purge", title: "Purge inactive memory",
-                detail: s.pressure >= 4
-                    ? "Memory pressure is critical. Purging releases cached files so apps have room. macOS refills the cache as needed."
-                    : "Releases cached and inactive memory (about \(Fmt.bytes(cached)) is cached right now). Needs your administrator password.",
-                category: .memory, impact: s.pressure >= 2 ? .high : .medium,
-                gain: "Reclaims up to \(Fmt.bytes(cached))", symbol: "wind",
+                id: "mem.purge", title: "Clear the file cache",
+                detail: "Drops about \(Fmt.bytes(cached)) of cached files so apps get that room at once. It helps only for a while, because macOS fills the cache again; stopping what holds memory helps for longer. Needs your administrator password.",
+                category: .memory, impact: s.pressure >= 4 ? .medium : .low,
+                gain: "Short relief, up to \(Fmt.bytes(cached))", symbol: "wind",
                 adminCommand: "/usr/sbin/purge", estimatedMemory: Int64(cached)))
         }
         if s.swapUsed > 1 << 30 {

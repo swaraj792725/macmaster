@@ -426,6 +426,7 @@ final class MouseTapCore: @unchecked Sendable {
         }
         st.dragFired = true
         telemetry.recordGesture(dir, result: kind.title)
+        mouseLog.notice("button \(b) drag \(String(describing: dir), privacy: .public): \(kind.title, privacy: .public)")
         out.perform(MouseAction(kind), b)
     }
 
@@ -518,6 +519,7 @@ final class MouseTapCore: @unchecked Sendable {
                 if st.mapping.drag == .spaces { fireSpaces(&st, dir, button: b) } else { fireCustom(&st, dir, button: b) }
                 return nil
             }
+            if !st.dragFired { mouseLog.notice("button \(b) drag too short or slow for a gesture (\(Int(st.totalX)), \(Int(st.totalY)))") }
             let quick = now - st.pressedAt < Self.tapTime
             guard !st.dragFired, quick, hypot(st.totalX, st.totalY) < Self.tapMove else { return nil }
         }

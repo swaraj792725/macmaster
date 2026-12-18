@@ -297,9 +297,9 @@ final class GuardEngine {
             if let u = units[s.id] {
                 s.pid = u.pid
                 if u.busiest > 0, s.isJob, let t = GuardScanner.task(of: u.busiest) { s.task = t }
-                let all = Set(u.procs)
-                let keep = (self.held[s.id]?.procs ?? []).intersection(all)
-                self.held[s.id] = (s.isJob ? keep.union(u.busy) : all, u.noStop)
+                // Only what uses CPU now. Pausing an idle process saves nothing and stalls everything that waits on it
+                // (a daemon its workers talk to), so they pile up instead of finishing.
+                self.held[s.id] = (u.busy, u.noStop)
             }
             replace(s)
             enforce(s)
