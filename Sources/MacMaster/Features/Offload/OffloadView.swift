@@ -29,6 +29,9 @@ struct OffloadView: View {
             if ProcessInfo.processInfo.environment["MM_OFFLOAD_DEMO"] != nil { mgr.loadDemo() }
             while !Task.isCancelled, !mgr.isDemo { mgr.refresh(); try? await Task.sleep(for: .seconds(2)) }
         }
+        .task {
+            while !Task.isCancelled, !mgr.isDemo { await mgr.measure(); try? await Task.sleep(for: .seconds(2)) }
+        }
     }
 
     private var computers: some View {
@@ -44,13 +47,38 @@ struct OffloadView: View {
                         Button("Remove") { mgr.remove(h) }
                     }.controlSize(.small)
                 }
+                if h.enabled {
+                    if mgr.unreachable.contains(h.alias) { Text("Can't be reached right now. Jobs stay on this Mac.").font(.callout).foregroundStyle(.secondary) }
+                    else { OffloadMeter(samples: mgr.usage[h.alias] ?? []) }
+                }
             }
+            if mgr.config.hosts.isEmpty { guide }
             HStack(spacing: 8) {
                 TextField("Name from your SSH settings, or user@address", text: $newName).textFieldStyle(.roundedBorder).onSubmit(add)
                 Menu("My SSH names") { ForEach(mgr.knownNames(), id: \.self) { n in Button(n) { newName = n } } }.fixedSize()
                 Button("Connect", action: add).buttonStyle(.mmPrimary).disabled(newName.isEmpty || !mgr.checking.isEmpty)
             }
         }
+    }
+
+    /// For someone who has never connected one.
+    private var guide: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Connect a computer of your own").font(.body.weight(.medium))
+            Text("Any Linux computer you can sign in to works, such as a cloud server or an old PC. It needs the tools your projects use, like Node.")
+            HStack(spacing: 8) {
+                Text("1.  Let this Mac sign in without a password. In Terminal, with your own user name and address:")
+                Spacer(minLength: 8)
+                Button("Copy Command") {
+                    NSPasteboard.general.clearContents(); NSPasteboard.general.setString("ssh-copy-id user@address", forType: .string)
+                }.controlSize(.small)
+            }
+            Text("ssh-copy-id user@address").font(.callout.monospaced()).textSelection(.enabled).padding(.leading, 18)
+            Text("2.  Type the same user@address below and click Connect.")
+            Text("3.  Turn on the switch at the top and choose your projects.")
+            Text("No SSH key yet? Run ssh-keygen first and press Return at each question.").foregroundStyle(.secondary)
+        }
+        .font(.callout).fixedSize(horizontal: false, vertical: true).padding(.vertical, 4)
     }
 
     private func add() { mgr.add(newName); newName = "" }
@@ -110,7 +138,7 @@ struct OffloadView: View {
     }
 
     private var jobs: some View {
-        GroupedSection("Jobs") {
+        GroupedSection("Jobs", footer: mgr.savedHere.jobs == 0 ? nil : "\(Fmt.count(mgr.savedHere.jobs, "job"))" + (mgr.savedHere.seconds >= 60 ? " and \(Fmt.duration(mgr.savedHere.seconds)) of work" : "") + " kept off this Mac in the last two days.") {
             ForEach(mgr.jobs.prefix(12)) { j in
                 SettingsRow(title: j.command, subtitle: status(j)) {
                     HStack(spacing: 8) {

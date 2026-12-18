@@ -1,6 +1,7 @@
 // `mm` on its own, plus `--rules` for checks that need no other computer. Run through scripts/offload-selftest.sh.
 import Foundation
 
+if CommandLine.arguments.contains("--usage") { print(OffloadUsage.script); exit(0) }
 if CommandLine.arguments.contains("--guard") { print(OffloadGuard.script); exit(0) }
 if CommandLine.arguments.contains("--rules") {
     var bad = 0
@@ -30,6 +31,10 @@ if CommandLine.arguments.contains("--rules") {
         check(new != nil && back == (s.isEmpty ? "{}" : s), "Claude settings (\(s.count) characters): entry added and removed without a trace")
     }
     check(OffloadClaude.adding(to: "{ // comment\n}") == nil, "a settings file it can't read is left alone")
+    let fresh = OffloadConfig()
+    check(!fresh.enabled && fresh.hosts.isEmpty && fresh.projects.isEmpty && !fresh.allProjects, "a new install is off, with no computer and no project")
+    let u = OffloadUsage(["cores": "4", "busy": "2.5", "jobcpu": "1", "mem": "16777216", "free": "8388608", "jobmem": "1048576", "jobs": "1"])
+    check(u?.own == 1.5 && u?.memoryUsed == 8 && u?.jobMemory == 1 && OffloadUsage([:]) == nil, "the meter keeps its own work and your jobs apart")
     print(bad == 0 ? "RULES PASSED" : "\(bad) FAILED"); exit(bad == 0 ? 0 : 1)
 }
 OffloadCLI.main(CommandLine.arguments)

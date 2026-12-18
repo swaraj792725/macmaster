@@ -7,7 +7,7 @@ T=$(mktemp -d); T=${T:A}; C=mm-offload-test-$$; IMG=${MM_TEST_IMAGE:-python:3.12
 trap 'docker rm -f $C >/dev/null 2>&1; rm -rf $T' EXIT
 F=Sources/MacMaster/Features/Offload
 swiftc -O -swift-version 5 -sdk /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk -target arm64-apple-macos14 \
-  $F/{OffloadCore,OffloadRemote,OffloadRunner,OffloadCLI,OffloadClaude,OffloadGuard}.swift Sources/MacMaster/Core/System/Shell.swift scripts/offload-selftest/main.swift -o $T/mm || exit 1
+  $F/{OffloadCore,OffloadRemote,OffloadRunner,OffloadCLI,OffloadClaude,OffloadGuard,OffloadUsage}.swift Sources/MacMaster/Core/System/Shell.swift scripts/offload-selftest/main.swift -o $T/mm || exit 1
 $T/mm --rules || exit 1
 docker image inspect $IMG >/dev/null 2>&1 || { echo "SKIPPED the Linux part: no Docker or no $IMG"; exit 0; }
 docker run -d --rm --network none --name $C --pull never $IMG sleep 3000 >/dev/null || exit 1

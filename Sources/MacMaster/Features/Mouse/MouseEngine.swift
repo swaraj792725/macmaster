@@ -28,6 +28,8 @@ final class MouseEngine: ObservableObject {
     private var core: MouseTapCore?
     private var pollTask: Task<Void, Never>?
     private var started = false
+    private var devices: MouseDevices?
+    private var refreshTask: Task<Void, Never>?
 
     private var terminateObserver: NSObjectProtocol?
     /// Keeps App Nap from slowing the scroll and gesture timers while MacMaster has no window open.
@@ -54,6 +56,34 @@ final class MouseEngine: ObservableObject {
         }
         attemptStart()
         beginPolling()
+        watchDevices()
+    }
+
+    /// A mouse that connects again starts clean: nothing it held before counts, and its pointer settings are set again.
+    private func watchDevices() {
+        guard devices == nil else { return }
+        let d = MouseDevices { names in
+            MainActor.assumeIsolated {
+                mouseLog.notice("mouse connected: \(names.joined(separator: ", "), privacy: .public)")
+                MouseEngine.shared.refresh()
+            }
+        }
+        d.start()
+        devices = d
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { MouseEngine.shared.refresh() }
+        }
+    }
+
+    private func refresh() {
+        refreshTask?.cancel()
+        refreshTask = Task { @MainActor [weak self] in
+            // A mouse shows up as several devices, and its events start a moment later.
+            try? await Task.sleep(for: .seconds(1))
+            guard let self, !Task.isCancelled, self.started, MouseSettings.shared.enabled else { return }
+            self.tearDownCore()
+            self.attemptStart()
+        }
     }
 
     func stop() {

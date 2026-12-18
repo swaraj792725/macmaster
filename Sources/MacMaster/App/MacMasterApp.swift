@@ -66,6 +66,7 @@ struct MacMasterApp: App {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if Services.stepAside() { return }
         ExceptionTripwire.install()
         // Default AX timeout for every element without its own (system default is 6s): a hung app must
         // not freeze whichever feature happens to ask it something.
@@ -111,6 +112,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @MainActor
 enum Services {
     /// Snapshot runs are a second copy of the app: skip anything that grabs global input or the menu bar.
+    /// Two copies would both handle the mouse, the menu bar and the performance guard. A copy outside Applications
+    /// (a disk image, a build folder, one macOS reopened after a restart) leaves the work to the installed one.
+    static func stepAside() -> Bool {
+        guard !isSnapshotRun, let id = Bundle.main.bundleIdentifier else { return false }
+        func installed(_ u: URL?) -> Bool { u?.path.contains("/Applications/") ?? false }
+        guard !installed(Bundle.main.bundleURL),
+              let other = NSRunningApplication.runningApplications(withBundleIdentifier: id)
+                .first(where: { $0 != .current && installed($0.bundleURL) }) else { return false }
+        other.activate()
+        exit(0)
+    }
+
     static var isSnapshotRun: Bool { ProcessInfo.processInfo.environment["MM_SNAPSHOT_DIR"] != nil }
 
     static func startAll() {

@@ -11,6 +11,9 @@ final class OffloadManager {
     private(set) var waiting: [String] = []              // projects that ran something heavy but aren't decided yet
     private(set) var checking: Set<String> = []
     private(set) var claudeConnected = OffloadClaude.isConnected
+    private(set) var usage: [String: [OffloadUsage]] = [:]   // newest last, only while the page is open
+    private(set) var unreachable: Set<String> = []
+    static let keep = 60
     var message: String?
 
     private init() {}
@@ -90,6 +93,31 @@ final class OffloadManager {
         }
     }
 
+    // MARK: Meter
+
+    /// One look at every computer in use. Asked only while the page is visible.
+    func measure() async {
+        guard NSApp.occlusionState.contains(.visible) else { return }
+        let names = config.hosts.filter(\.enabled).map(\.alias)
+        await withTaskGroup(of: (String, OffloadUsage?).self) { g in
+            for a in names {
+                g.addTask { await Task.detached(priority: .utility) {
+                    let r = OffloadRemote(alias: a).run(OffloadUsage.script, timeout: 12)
+                    return (a, r.status == 0 ? OffloadUsage(OffloadRemote.parse(r.text)) : nil)
+                }.value }
+            }
+            for await (a, u) in g {
+                if let u { unreachable.remove(a); usage[a] = ((usage[a] ?? []) + [u]).suffix(Self.keep) } else { unreachable.insert(a) }
+            }
+        }
+    }
+
+    /// Jobs finished elsewhere, and how long they took there. The list goes back two days.
+    var savedHere: (jobs: Int, seconds: TimeInterval) {
+        let d = jobs.filter { [.done, .failed].contains($0.state) }
+        return (d.count, d.reduce(0) { $0 + ($1.ended ?? $1.started).timeIntervalSince($1.started) })
+    }
+
     // MARK: Projects
 
     func addProject() {
@@ -156,6 +184,11 @@ final class OffloadManager {
         var b = OffloadJob(id: "job-18c0de", project: "/Users/me/shop", command: "npm test", host: "my-server", hostName: "my-server"); b.state = .done; b.started = Date().addingTimeInterval(-400); b.ended = Date().addingTimeInterval(-345); b.filesBack = 3
         var c = OffloadJob(id: "job-5b22f0", project: "/Users/me/website", command: "npx tsc --noEmit", host: "my-server", hostName: "my-server"); c.state = .movedBack; c.started = Date().addingTimeInterval(-900); c.ended = Date().addingTimeInterval(-898); c.note = "my-server is busy"
         jobs = [a, b, c]; waiting = ["/Users/me/api"]; isDemo = true
+        usage["my-server"] = (0..<52).map { i in
+            var u = OffloadUsage(); u.cores = 8; u.memory = 15.6; u.jobs = i > 30 ? 1 : 0
+            u.jobCores = i > 30 ? min(3.4, Double(i - 30) * 0.8) : 0; u.busy = 1.5 + 0.4 * sin(Double(i) / 3) + u.jobCores
+            u.jobMemory = i > 30 ? 1.8 : 0; u.memoryUsed = 6.1 + u.jobMemory; return u
+        }
     }
     private(set) var isDemo = false
 }

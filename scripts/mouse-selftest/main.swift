@@ -170,6 +170,10 @@ _ = d.run(80); wait(1.8)
 check(d.cur == 2 && !d.swipe.isUsable, "follow: switched off after both signs failed", "\(d.cur)")
 r = d.run(-80)
 check(r.actions == [.spaceRight], "follow: then uses the normal switch at once", "\(r.actions)")
+// Found not to work on an earlier macOS: an update must not spend the user's first swipes on trying again.
+UserDefaults.standard.register(defaults: ["mm.mouse.fluidSpaces.unsupportedOn": "Version 1.0 (Build 1A1)"])
+check(!MouseSpaceSwipe(output: .init(post: { _ in }, spaces: { _ in .init(ids: [1, 2], current: 1) }, fallback: { _ in },
+                                     remember: { _, _, _ in })).isUsable, "follow: stays off after a macOS update")
 
 // Saved settings
 func load(_ j: String) -> MouseConfig { try! JSONDecoder().decode(MouseConfig.self, from: Data(j.utf8)) }

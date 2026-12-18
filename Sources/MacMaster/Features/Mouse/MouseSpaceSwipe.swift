@@ -10,7 +10,8 @@ private let swipeLog = Logger(subsystem: "com.macmaster.app", category: "mouse")
 ///
 /// Those events are undocumented, so every finished swipe is checked: if the Space didn't change although there
 /// was one to go to, the normal shortcut finishes the job. Until a swipe has worked once, a miss also flips the
-/// direction sign (it isn't documented either); if neither works this stays off for the installed macOS version.
+/// direction sign (it isn't documented either); if neither works this stays off until the user switches the option on again. A macOS update doesn't reset that: the
+/// first swipes after it would seem to do nothing while it is tried.
 final class MouseSpaceSwipe: @unchecked Sendable {
     static let shared = MouseSpaceSwipe()
 
@@ -79,7 +80,7 @@ final class MouseSpaceSwipe: @unchecked Sendable {
         self.sign = OSAllocatedUnfairLock(initialState: saved < 0 ? -1 : 1)
         // Without the list of Spaces a swipe can't be checked, so it isn't attempted.
         self.usable = OSAllocatedUnfairLock(
-            initialState: (usable ?? (UserDefaults.standard.string(forKey: Self.offKey) != Self.osVersion))
+            initialState: (usable ?? (UserDefaults.standard.string(forKey: Self.offKey) ?? "").isEmpty)
                 && output.spaces(.zero) != nil)
     }
 

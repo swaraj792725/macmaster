@@ -4,16 +4,23 @@ All notable changes to MacMaster are listed here. Versions follow [Semantic Vers
 The app reads this file for its "What's New" window, so keep the format: `## [x.y.z] - YYYY-MM-DD`,
 then `### Group` headings with `- ` bullets.
 
-## [Unreleased]
+## [0.6.3] - 2026-12-18
 
 ### Added
 - **Other Computers: heavy builds and tests run on your server.** Connect a Linux computer you reach with SSH, choose your projects, and `npm`, `pnpm`, `yarn`, `bun`, `npx`, `cargo` and `go` builds, tests and type checks go there by themselves. The command stays open on the Mac with the same output and exit code, and the results land in your project.
+- A live meter for each connected computer: its CPU and memory, with its own work and what your jobs add shown apart, the last minutes as a graph, and how many cores are free for you.
+- Other Computers is off and empty until you connect a computer of your own. A short guide on the page shows how.
 - Other Computers connects to Claude Code with one button, so Claude's heavy commands are sent too and Claude still sees them as its own.
 - Jobs only use what the other computer has to spare. Its own work is measured every second; a fifth of the CPU always stays clear, and a job moves to fewer cores, pauses, or returns to the Mac when the computer needs its power, memory or disk. With several computers, each job goes to the one with the most room.
 - If the other computer is busy, offline, missing a tool or fails at something this Mac can do, the command runs on the Mac as usual.
 - Nothing is installed on the other computer. Everything stays in `~/.macmaster`, job files are deleted when a job ends, and one button removes the rest.
 - Secrets such as `.env`, keys and `.npmrc` are never sent unless you allow a project's `.env` files. Files you edit while a job runs are never replaced.
 - `mm run`, `mm jobs`, `mm log` and `mm stop` for the terminal.
+
+### Fixed
+- Sideways mouse swipes no longer seem dead after a macOS update. "Spaces follow the mouse" stays off once it was found not to work, until you switch it on again.
+- A mouse that disconnects and connects again, or a Mac that wakes, starts clean: no button stays stuck and pointer settings are set again.
+- A second copy of MacMaster (from a disk image or reopened after a restart) leaves the work to the one in Applications.
 
 ## [0.6.2] - 2026-12-17
 
