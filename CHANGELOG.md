@@ -4,6 +4,20 @@ All notable changes to MacMaster are listed here. Versions follow [Semantic Vers
 The app reads this file for its "What's New" window, so keep the format: `## [x.y.z] - YYYY-MM-DD`,
 then `### Group` headings with `- ` bullets.
 
+## [0.6.4] - 2026-12-19
+
+### Fixed
+- **Mouse gestures work after a restart without opening MacMaster.** If macOS gives MacMaster a mouse hook that receives nothing (common right after login), MacMaster notices your first click or scroll and sets it up again within seconds. The same applies after sleep or reconnecting the mouse.
+- Open at login starts the MacMaster in Applications, and any other copy hands over to it, so only one copy runs.
+- A Space swipe is no longer undone when your hand drifts back at the end of the drag. Pause, then swipe back, to go back.
+- Performance Guard no longer pauses idle background processes, which could stall helpers and make the Mac lag. It only slows work that is actually using the CPU.
+
+### Changed
+- **Optimizer does more.** It finds idle background programs holding lots of memory, leftover copies of the same job piling up, and virtual machines started by apps (shown under the app). Leftover copies can be stopped in one click; other programs are only stopped if you tick them.
+- Optimizer reports memory freed honestly (the real drop in used memory), lists cleared file cache apart, and shows how much is swapped to disk before and after.
+- "Purge inactive memory" is now "Clear the file cache", with a plain explanation of what it does.
+- Each Space swipe is checked and logged; if the Space didn't move, MacMaster tries the arrow-key shortcut.
+
 ## [0.6.3] - 2026-12-18
 
 ### Added
