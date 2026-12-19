@@ -70,7 +70,10 @@ struct MouseSwipeRecognizer {
     }
 
     /// `steps` says whether a direction's action keeps firing every `threshold` points.
-    mutating func move(_ dx: Double, _ dy: Double, at t: Double, steps: (MouseSwipeDirection) -> Bool) -> MouseSwipeDirection? {
+    /// `reverses` says whether moving back the other way in the same swipe fires the opposite direction. For Spaces
+    /// it doesn't sideways: the hand drifting back after a swipe would switch straight back.
+    mutating func move(_ dx: Double, _ dy: Double, at t: Double, steps: (MouseSwipeDirection) -> Bool,
+                       reverses: (MouseSwipeDirection) -> Bool = { _ in true }) -> MouseSwipeDirection? {
         if fired != nil, t - lastMove > Self.rearmPause { fired = nil; x = 0; y = 0 }
         lastMove = t
         x += dx; y += dy
@@ -88,6 +91,8 @@ struct MouseSwipeRecognizer {
         if along > 0 {
             if steps(last), along >= threshold { return fire(last) }
             if !steps(last) { x = 0; y = 0 }
+        } else if !reverses(last) {
+            x = 0; y = 0
         } else if -along >= threshold {
             return fire(last.opposite)
         }

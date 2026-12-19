@@ -405,7 +405,7 @@ final class MouseTapCore: @unchecked Sendable {
             spaceSwipe.move(st.totalX)
             return
         }
-        if let dir = st.swipe.move(dx, dy, at: now, steps: { _ in false }) { fireSpaces(&st, dir, button: b) }
+        if let dir = st.swipe.move(dx, dy, at: now, steps: { _ in false }, reverses: { !$0.isHorizontal }) { fireSpaces(&st, dir, button: b) }
     }
 
     private func fireSpaces(_ st: inout ButtonState, _ dir: MouseSwipeDirection, button b: Int) {
@@ -519,7 +519,7 @@ final class MouseTapCore: @unchecked Sendable {
                 if st.mapping.drag == .spaces { fireSpaces(&st, dir, button: b) } else { fireCustom(&st, dir, button: b) }
                 return nil
             }
-            if !st.dragFired { mouseLog.notice("button \(b) drag too short or slow for a gesture (\(Int(st.totalX)), \(Int(st.totalY)))") }
+            if !st.dragFired, st.mapping.drag == .spaces || st.mapping.drag == .custom { mouseLog.notice("button \(b) drag too short or slow for a gesture (\(Int(st.totalX)), \(Int(st.totalY)))") }
             let quick = now - st.pressedAt < Self.tapTime
             guard !st.dragFired, quick, hypot(st.totalX, st.totalY) < Self.tapMove else { return nil }
         }

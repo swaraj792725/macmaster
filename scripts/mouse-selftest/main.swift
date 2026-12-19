@@ -78,7 +78,11 @@ check(r.actions == [.spaceRight], "long drag switches once", "\(r.actions)")
 r = swipeRun(spaces) { $0.move(3, -60, 0); $0.t += 0.3; $0.move(3, -60, 0) }
 check(r.actions == [.spaceRight, .spaceRight], "pause then drag switches again", "\(r.actions)")
 r = swipeRun(spaces) { $0.move(3, -60, 0); $0.move(3, 60, 0) }
-check(r.actions == [.spaceRight, .spaceLeft], "reversing goes back", "\(r.actions)")
+check(r.actions == [.spaceRight], "hand drifting back doesn't undo the switch", "\(r.actions)")
+r = swipeRun(spaces) { $0.move(3, -60, 0); $0.t += 0.3; $0.move(3, 60, 0) }
+check(r.actions == [.spaceRight, .spaceLeft], "pause then swipe back goes back", "\(r.actions)")
+r = swipeRun(spaces) { $0.move(3, 0, -80); $0.move(3, 0, 80) }
+check(r.actions == [.missionControl, .missionControl], "drag up then back down closes Mission Control", "\(r.actions)")
 r = swipeRun(spaces) { $0.move(3, 26, 2, speed: 900) }
 check(r.actions == [.spaceLeft], "short fast flick counts", "\(r.actions)")
 r = swipeRun(spaces) { $0.move(3, 26, 0, speed: 60) }

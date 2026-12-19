@@ -117,11 +117,34 @@ enum Services {
     static func stepAside() -> Bool {
         guard !isSnapshotRun, let id = Bundle.main.bundleIdentifier else { return false }
         func installed(_ u: URL?) -> Bool { u?.path.contains("/Applications/") ?? false }
-        guard !installed(Bundle.main.bundleURL),
-              let other = NSRunningApplication.runningApplications(withBundleIdentifier: id)
-                .first(where: { $0 != .current && installed($0.bundleURL) }) else { return false }
-        other.activate()
-        exit(0)
+        let others = NSRunningApplication.runningApplications(withBundleIdentifier: id).filter { $0 != .current }
+        guard !installed(Bundle.main.bundleURL) else {
+            // The installed copy wins: a copy started from somewhere else (an old build) is asked to quit, and the
+            // open-at-login entry is moved here so the next login starts this copy.
+            for o in others where !installed(o.bundleURL) { o.terminate() }
+            fixLoginItem()
+            return false
+        }
+        if let other = others.first(where: { installed($0.bundleURL) }) {
+            other.activate()
+            exit(0)
+        }
+        // Started from a build folder (often by an old open-at-login entry) while the app is installed: run that.
+        let app = URL(fileURLWithPath: "/Applications/MacMaster.app")
+        guard Bundle(url: app)?.bundleIdentifier == id else { return false }
+        let cfg = NSWorkspace.OpenConfiguration()
+        cfg.activates = false
+        NSWorkspace.shared.openApplication(at: app, configuration: cfg) { _, _ in exit(0) }
+        return true
+    }
+
+    /// Open-at-login remembers the copy that turned it on. Point it at this one, once per place and version.
+    private static func fixLoginItem() {
+        guard SMAppService.mainApp.status == .enabled else { return }
+        let here = Bundle.main.bundlePath + " " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+        guard UserDefaults.standard.string(forKey: "loginItemPath") != here else { return }
+        try? SMAppService.mainApp.unregister()
+        if (try? SMAppService.mainApp.register()) != nil { UserDefaults.standard.set(here, forKey: "loginItemPath") }
     }
 
     static var isSnapshotRun: Bool { ProcessInfo.processInfo.environment["MM_SNAPSHOT_DIR"] != nil }
