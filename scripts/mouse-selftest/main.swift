@@ -96,6 +96,12 @@ check(r.actions == [.missionControl], "drag up opens Mission Control", "\(r.acti
 r = swipeRun(spaces) { $0.move(3, 50, -50) }
 check(r.actions.count == 1, "diagonal fires exactly once", "\(r.actions)")
 
+// A tap that is enabled but gets nothing
+check(MouseTapCore.deaf(tapAgo: 30, hardwareAgo: 2), "a click the tap never saw means it is deaf")
+check(!MouseTapCore.deaf(tapAgo: 2.2, hardwareAgo: 2), "a click the tap saw is fine")
+check(!MouseTapCore.deaf(tapAgo: 600, hardwareAgo: 600), "nobody using the mouse is fine")
+check(!MouseTapCore.deaf(tapAgo: 0.5, hardwareAgo: 1), "a tap made after the last click is fine")
+
 // Custom
 var m = MouseButtonMapping(click: .back, drag: .custom)
 m.dragUp = MouseAction(.volumeUp); m.dragLeft = MouseAction(.nextTab); m.dragDown = MouseAction(.showDesktop)

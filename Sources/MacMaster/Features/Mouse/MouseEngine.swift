@@ -27,6 +27,7 @@ final class MouseEngine: ObservableObject {
 
     private var core: MouseTapCore?
     private var pollTask: Task<Void, Never>?
+    private var lastDeafRebuild = Date.distantPast
     private var started = false
     private var devices: MouseDevices?
     private var refreshTask: Task<Void, Never>?
@@ -124,6 +125,7 @@ final class MouseEngine: ObservableObject {
         guard MouseSettings.shared.enabled else { return }
         guard Permissions.isGranted(.accessibility) else {
             tearDownCore()
+            if status != .needsAccessibility { mouseLog.error("mouse handling waits for Accessibility permission") }
             status = .needsAccessibility
             return
         }
@@ -132,6 +134,7 @@ final class MouseEngine: ObservableObject {
         if c.start() {
             core = c
             status = .running
+            mouseLog.notice("mouse handling started")
             if activity == nil {
                 activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep,
                                                                  reason: "Smooth scrolling and mouse gestures")
@@ -140,6 +143,7 @@ final class MouseEngine: ObservableObject {
             applyPointer()
         } else {
             status = .failed
+            mouseLog.error("mouse handling could not start; trying again")
         }
     }
 
@@ -171,6 +175,12 @@ final class MouseEngine: ObservableObject {
                 } else if let c = self.core, !c.isHealthy {
                     // Tap died or stayed disabled (e.g. after Accessibility was toggled): rebuild it.
                     mouseLog.error("mouse tap unhealthy; restarting")
+                    self.tearDownCore()
+                    self.attemptStart()
+                } else if let c = self.core, c.isDeaf, Date().timeIntervalSince(self.lastDeafRebuild) > 6 {
+                    // Enabled but getting nothing while the mouse is in use (common right after login): rebuild.
+                    mouseLog.error("mouse tap was not receiving events; restarting")
+                    self.lastDeafRebuild = Date()
                     self.tearDownCore()
                     self.attemptStart()
                 }

@@ -105,6 +105,23 @@ final class MouseTapCore: @unchecked Sendable {
         return CFMachPortIsValid(t) && CGEvent.tapIsEnabled(tap: t)
     }
 
+    /// When the tap last saw any event, and when it was made. A tap can be enabled and still get nothing (made
+    /// at login before the session was ready, or muted by macOS): `isDeaf` catches that by comparing with the
+    /// clicks and scrolls the mouse hardware really sent.
+    private let lastSeen = OSAllocatedUnfairLock(initialState: CFAbsoluteTimeGetCurrent())
+
+    var isDeaf: Bool {
+        let types: [CGEventType] = [.leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]
+        let hardware = types.map { CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: $0) }.min() ?? .infinity
+        return Self.deaf(tapAgo: CFAbsoluteTimeGetCurrent() - lastSeen.withLock { $0 }, hardwareAgo: hardware)
+    }
+
+    /// Pure rule, tested in scripts/mouse-selftest: the hardware sent a click or scroll recently that the tap
+    /// never saw.
+    static func deaf(tapAgo: Double, hardwareAgo: Double) -> Bool {
+        hardwareAgo < 20 && tapAgo > hardwareAgo + 1.5
+    }
+
     func start() -> Bool {
         let ready = DispatchSemaphore(value: 0)
         let ok = OSAllocatedUnfairLock(initialState: false)
@@ -162,6 +179,7 @@ final class MouseTapCore: @unchecked Sendable {
         }
         tap = t
         source = src
+        lastSeen.withLock { $0 = CFAbsoluteTimeGetCurrent() }
         CFRunLoopAddSource(CFRunLoopGetCurrent(), src, .commonModes)
         CGEvent.tapEnable(tap: t, enable: true)
         return true
@@ -171,6 +189,7 @@ final class MouseTapCore: @unchecked Sendable {
 
     func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         let pass = Unmanaged.passUnretained(event)
+        lastSeen.withLock { $0 = CFAbsoluteTimeGetCurrent() }
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
             if let t = tap { CGEvent.tapEnable(tap: t, enable: true) }
