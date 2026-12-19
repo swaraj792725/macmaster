@@ -165,10 +165,14 @@ final class MouseTapCore: @unchecked Sendable {
         thread = nil
     }
 
+    private static let testDeaf = OSAllocatedUnfairLock(initialState: ProcessInfo.processInfo.environment["MM_TEST_DEAF_TAP"] == "1")
+
     private func installTap() -> Bool {
         let types: [CGEventType] = [.leftMouseDown, .rightMouseDown, .otherMouseDown, .otherMouseUp,
                                     .otherMouseDragged, .scrollWheel]
-        let mask = types.reduce(CGEventMask(0)) { $0 | (CGEventMask(1) << CGEventMask($1.rawValue)) }
+        var mask = types.reduce(CGEventMask(0)) { $0 | (CGEventMask(1) << CGEventMask($1.rawValue)) }
+        // Test switch: the first tap is enabled but listens to nothing, like a tap made too early at login.
+        if Self.testDeaf.withLock({ let d = $0; $0 = false; return d }) { mask = 0; mouseLog.notice("test: first tap made deaf") }
         guard let t = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap,
                                         options: .defaultTap, eventsOfInterest: mask,
                                         callback: mouseTapCallback,
