@@ -134,23 +134,29 @@ enum MouseActionRunner {
 
     /// Sends the Space shortcut and checks that the Space moved. If it didn't although there was one to go to, the
     /// arrow keys are tried, and the result is logged so a failing switch can be found.
+    private static let spacePlan = OSAllocatedUnfairLock(initialState: MouseSpacePlan())
+
     private static func switchSpace(right: Bool) {
+        let side = right ? "right" : "left"
         let at = CGEvent(source: nil)?.location ?? .zero
         let before = MouseSpaceSwipe.readSpaces(at: at)
-        if !SystemHotkeys.post(right ? .spaceRight : .spaceLeft) { key(right ? 124 : 123, flags: .maskControl) }
-        guard let before, let i = before.index, before.ids.indices.contains(right ? i + 1 : i - 1) else {
-            actionLog.notice("Space \(right ? "right" : "left", privacy: .public): already at the last one")
+        let step = spacePlan.withLock { $0.request(right: right, spaces: before, now: ProcessInfo.processInfo.systemUptime) }
+        guard case .send(let gen) = step else {
+            actionLog.notice("Space \(side, privacy: .public): already at the last one")
             return
         }
+        if !SystemHotkeys.post(right ? .spaceRight : .spaceLeft) { key(right ? 124 : 123, flags: .maskControl) }
+        guard let start = before?.current else { return }
         DispatchQueue.global(qos: .userInteractive).asyncAfter(deadline: .now() + 0.9) {
-            if MouseSpaceSwipe.readSpaces(at: at)?.current != before.current {
-                actionLog.notice("Space \(right ? "right" : "left", privacy: .public): switched")
+            let now = MouseSpaceSwipe.readSpaces(at: at)
+            guard spacePlan.withLock({ $0.shouldRetry(generation: gen, startedAt: start, now: now) }) else {
+                actionLog.notice("Space \(side, privacy: .public): switched")
                 return
             }
             key(right ? 124 : 123, flags: .maskControl)
             DispatchQueue.global(qos: .userInteractive).asyncAfter(deadline: .now() + 0.9) {
-                let moved = MouseSpaceSwipe.readSpaces(at: at)?.current != before.current
-                actionLog.error("Space \(right ? "right" : "left", privacy: .public): shortcut did nothing; arrow keys \(moved ? "worked" : "did nothing too", privacy: .public)")
+                let moved = MouseSpaceSwipe.readSpaces(at: at)?.current != start
+                actionLog.error("Space \(side, privacy: .public): shortcut did nothing; arrow keys \(moved ? "worked" : "did nothing too", privacy: .public)")
             }
         }
     }

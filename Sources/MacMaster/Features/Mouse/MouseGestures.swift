@@ -57,8 +57,8 @@ struct MouseSwipeRecognizer {
     var threshold = 40.0
 
     private static let rearmPause = 0.15
-    private static let flickDistance = 18.0
-    private static let flickSpeed = 350.0
+    private static let flickDistance = 28.0
+    private static let flickSpeed = 500.0
 
     private var x = 0.0, y = 0.0
     private var lastMove = 0.0

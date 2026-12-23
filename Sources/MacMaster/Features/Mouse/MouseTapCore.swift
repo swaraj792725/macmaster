@@ -72,6 +72,12 @@ final class MouseTapCore: @unchecked Sendable {
         var pressedAt = 0.0
         /// A drag step ran a discrete action (Space switch, Mission Control, custom): the press was a gesture.
         var dragFired = false
+        /// Movement right after the press, held back: pressing a side button with the thumb shoves the mouse, and
+        /// a mouse already moving keeps going. Neither is a swipe.
+        var joltX = 0.0, joltY = 0.0
+        /// Movement after the jolt, until it shows the hand means it.
+        var lateX = 0.0, lateY = 0.0
+        var settled = false
     }
     private var buttons: [Int: ButtonState] = [:]
     private var pendingClicks: [Int: CFRunLoopTimer] = [:]
@@ -83,6 +89,10 @@ final class MouseTapCore: @unchecked Sendable {
 
     private static let pixelsPerTick = 56.0
     private static let holdDelay = 0.4
+    /// Gesture movement in this long after a press is held back (see `ButtonState.joltX`).
+    static let pressSettle = 0.07
+    /// ...unless it is this far: then it was a real, fast swipe.
+    static let settleBreakout = 100.0
     private static let doubleClickWindow = 0.28
     private static let dragSlop = 10.0
     /// A press this short that moved this little is a click, even if the hand nudged the mouse past the slop.
@@ -374,9 +384,23 @@ final class MouseTapCore: @unchecked Sendable {
         let mode = st.mapping.drag
         // The original drag is always suppressed while a managed button is down.
         guard mode != .none, !st.holdFired, !st.firedOnDown else { return nil }
-        let dx = event.getDoubleValueField(.mouseEventDeltaX)
-        let dy = event.getDoubleValueField(.mouseEventDeltaY)
+        var dx = event.getDoubleValueField(.mouseEventDeltaX)
+        var dy = event.getDoubleValueField(.mouseEventDeltaY)
         let now = out.now()
+        if mode == .spaces || mode == .custom, !st.settled {
+            if now - st.pressedAt < Self.pressSettle {
+                st.joltX += dx; st.joltY += dy
+                guard hypot(st.joltX, st.joltY) >= Self.settleBreakout else { buttons[b] = st; return nil }
+                dx = st.joltX; dy = st.joltY   // a real, fast swipe: it all counts
+            } else {
+                st.lateX += dx; st.lateY += dy
+                guard hypot(st.lateX, st.lateY) >= Self.dragSlop else { buttons[b] = st; return nil }
+                // Still moving the same way: the jolt was the start of the swipe. A shove stops instead.
+                let same = st.lateX * st.joltX + st.lateY * st.joltY > 0
+                dx = st.lateX + (same ? st.joltX : 0); dy = st.lateY + (same ? st.joltY : 0)
+            }
+            st.settled = true
+        }
         st.totalX += dx; st.totalY += dy
         st.speed.add(dx, dy, at: now)
 

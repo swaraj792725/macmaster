@@ -83,8 +83,19 @@ r = swipeRun(spaces) { $0.move(3, -60, 0); $0.t += 0.3; $0.move(3, 60, 0) }
 check(r.actions == [.spaceRight, .spaceLeft], "pause then swipe back goes back", "\(r.actions)")
 r = swipeRun(spaces) { $0.move(3, 0, -80); $0.move(3, 0, 80) }
 check(r.actions == [.missionControl, .missionControl], "drag up then back down closes Mission Control", "\(r.actions)")
-r = swipeRun(spaces) { $0.move(3, 26, 2, speed: 900) }
+r = swipeRun(spaces) { $0.t += 0.1; $0.move(3, 32, 2, speed: 900) }
 check(r.actions == [.spaceLeft], "short fast flick counts", "\(r.actions)")
+// Seen on an ASUS MW203: every side-button click became a Space switch.
+r = swipeRun(spaces) { $0.move(3, 45, 0, speed: 1500) }
+check(r.actions == [.back], "thumb shoving the mouse on a click still clicks", "\(r.actions)")
+r = swipeRun(spaces) { $0.move(3, 45, 0, speed: 1500); $0.t += 0.05; $0.move(3, 4, 0, speed: 100) }
+check(r.actions == [.back], "a shove that trails off still clicks", "\(r.actions)")
+r = swipeRun(spaces) { $0.move(3, 0, -60, speed: 900) }
+check(r.actions == [.back], "clicking while the mouse moves still clicks", "\(r.actions)")
+r = swipeRun(spaces) { $0.move(3, -150, 0, speed: 2500) }
+check(r.actions == [.spaceRight], "a very fast swipe fires", "\(r.actions)")
+r = swipeRun(spaces) { $0.move(3, 40, 0, speed: 1500); $0.move(3, -60, 0, speed: 500) }
+check(r.actions == [.spaceRight], "a shove one way then a swipe the other goes the swipe's way", "\(r.actions)")
 r = swipeRun(spaces) { $0.move(3, 26, 0, speed: 60) }
 check(r.actions.isEmpty, "short slow drag does nothing", "\(r.actions)")
 r = swipeRun(spaces) { $0.move(3, 12, 0, speed: 300) }
@@ -160,7 +171,7 @@ final class Dock {
     }
 }
 var d = Dock(works: true, sign: 1)
-_ = d.run(-80); wait(0.6)
+_ = d.run(-80); wait(1.0)
 check(d.cur == 3 && d.s.withLock { $0.fallbacks } == 0, "follow: drag left lands on the next Space", "\(d.cur)")
 check(d.s.withLock { $0.saved } == ["true 1.0 true"], "follow: remembered as working", "\(d.s.withLock { $0.saved })")
 d = Dock(works: true, sign: 1)
@@ -169,9 +180,9 @@ check(d.cur == 2 && r.actions == [.back], "follow: nudged click still clicks", "
 _ = d.run(40, speed: 80); wait(0.6)
 check(d.cur == 2, "follow: short slow drag snaps back", "\(d.cur)")
 d = Dock(works: true, sign: -1)
-_ = d.run(-80); wait(0.6)
-check(d.cur == 3, "follow: wrong sign is corrected", "\(d.cur)")
-_ = d.run(80); wait(0.6)
+_ = d.run(-80); wait(1.0)
+check(d.cur == 3, "follow: wrong sign is corrected", "\(d.cur) \(d.s.withLock { ($0.fallbacks, $0.ended, $0.saved) })")
+_ = d.run(80); wait(1.0)
 check(d.cur == 2 && d.swipe.isUsable, "follow: learned sign is used next", "\(d.cur)")
 d = Dock(works: false, sign: 1)
 _ = d.run(-80); wait(1.8)
@@ -184,6 +195,29 @@ check(r.actions == [.spaceRight], "follow: then uses the normal switch at once",
 UserDefaults.standard.register(defaults: ["mm.mouse.fluidSpaces.unsupportedOn": "Version 1.0 (Build 1A1)"])
 check(!MouseSpaceSwipe(output: .init(post: { _ in }, spaces: { _ in .init(ids: [1, 2], current: 1) }, fallback: { _ in },
                                      remember: { _, _, _ in })).isUsable, "follow: stays off after a macOS update")
+
+// Space switches that come faster than the slide
+do {
+    var plan = MouseSpacePlan()
+    let s3 = MouseSpaceSwipe.Spaces(ids: [1, 2, 3], current: 1)
+    check(plan.request(right: true, spaces: s3, now: 0) == .send(generation: 1), "plan: first switch is sent")
+    // Still sliding: macOS still says Space 1. Back left goes to 1, not "already at the first".
+    check(plan.request(right: false, spaces: s3, now: 0.3) == .send(generation: 2), "plan: back while sliding is sent")
+    check(!plan.shouldRetry(generation: 1, startedAt: 1, now: s3), "plan: an older switch is never retried")
+    check(!plan.shouldRetry(generation: 2, startedAt: 1, now: s3), "plan: back to where it started needs no retry")
+    var p2 = MouseSpacePlan()
+    let s2 = MouseSpaceSwipe.Spaces(ids: [1, 2], current: 1)
+    _ = p2.request(right: true, spaces: s2, now: 0)
+    check(p2.request(right: true, spaces: s2, now: 0.2) == .atEdge, "plan: two rights on two Spaces stop at the edge")
+    check(p2.shouldRetry(generation: 1, startedAt: 1, now: s2), "plan: a switch that never moved is retried")
+    check(!p2.shouldRetry(generation: 1, startedAt: 1, now: .init(ids: [1, 2], current: 2)), "plan: a switch that moved is not retried")
+    var p3 = MouseSpacePlan()
+    _ = p3.request(right: true, spaces: s2, now: 0)
+    check(p3.request(right: false, spaces: .init(ids: [1, 2], current: 2), now: 5) == .send(generation: 2), "plan: after it settled, the real Space counts")
+    check(p3.request(right: false, spaces: .init(ids: [1, 2], current: 1), now: 9) == .atEdge, "plan: at the first Space left is the edge")
+    var p4 = MouseSpacePlan()
+    check(p4.request(right: true, spaces: nil, now: 0) == .send(generation: 1), "plan: unknown Spaces still switch")
+}
 
 // Saved settings
 func load(_ j: String) -> MouseConfig { try! JSONDecoder().decode(MouseConfig.self, from: Data(j.utf8)) }
