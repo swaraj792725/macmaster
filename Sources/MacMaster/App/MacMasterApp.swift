@@ -71,6 +71,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Default AX timeout for every element without its own (system default is 6s): a hung app must
         // not freeze whichever feature happens to ask it something.
         AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 1.0)
+        // Key codes for shortcut letters depend on the keyboard layout; read it once here, on the main thread.
+        KeyLayout.warmUp()
         let hideDock = UserDefaults.standard.bool(forKey: "mm.app.hideDockIcon")
         NSApp.setActivationPolicy(hideDock ? .accessory : .regular)
         if !Onboarding.isNeeded { Notifier.requestAuthorization() }

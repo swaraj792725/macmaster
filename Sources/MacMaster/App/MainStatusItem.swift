@@ -79,6 +79,13 @@ enum MainWindow {
         if let section { NotificationCenter.default.post(name: .openSection, object: section.rawValue) }
     }
 
+    /// Opens a page at one of its tabs or settings, for example the Memory tab of Cleaner.
+    /// `tab` and `anchor` are the ids the search index uses (`AppSearchIndex`).
+    static func show(section: AppSection, tab: String?, anchor: String? = nil) {
+        if tab != nil || anchor != nil { AppSearchRouter.shared.request(anchor: anchor, tab: tab) }
+        show(section: section)
+    }
+
     /// ⌘Q: close every app window and leave the Dock and ⌘Tab, but keep running in the menu bar.
     static func sendToBackground() {
         for w in NSApp.windows where w.isVisible && w.styleMask.contains(.titled) && !(w is NSPanel) { w.close() }
