@@ -238,7 +238,8 @@ final class NetworkReader {
                 if hdr.ifm_msglen == 0 { break }
                 if Int32(hdr.ifm_type) == RTM_IFINFO2, offset + MemoryLayout<if_msghdr2>.size <= len {
                     let h2 = raw.loadUnaligned(fromByteOffset: offset, as: if_msghdr2.self)
-                    if (h2.ifm_flags & IFF_LOOPBACK) == 0 {
+                    if (h2.ifm_flags & IFF_LOOPBACK) == 0,
+                       !isTunnel(raw, at: offset + MemoryLayout<if_msghdr2>.stride, end: min(len, offset + Int(hdr.ifm_msglen))) {
                         down += h2.ifm_data.ifi_ibytes
                         up += h2.ifm_data.ifi_obytes
                     }
@@ -247,6 +248,16 @@ final class NetworkReader {
             }
         }
         return (down, up)
+    }
+
+    /// VPN tunnels and bridges carry bytes that the physical interface already counts.
+    /// The interface name is in the `sockaddr_dl` that follows the message header (length at byte 5, text from 8).
+    private static func isTunnel(_ raw: UnsafeRawBufferPointer, at address: Int, end: Int) -> Bool {
+        guard address + 8 <= end else { return false }
+        let start = address + 8, stop = start + Int(raw[address + 5])
+        guard stop <= end else { return false }
+        let name = String(decoding: raw[start..<stop], as: UTF8.self)
+        return ["utun", "ipsec", "ppp", "bridge"].contains { name.hasPrefix($0) }
     }
 
     private static func primaryAddress() -> (String?, String?) {

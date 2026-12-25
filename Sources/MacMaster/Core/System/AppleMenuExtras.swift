@@ -18,6 +18,9 @@ enum AppleMenuExtras {
     /// What the last Accessibility scan of the menu bar saw. nil = no scan yet or Accessibility not granted.
     private static var seenOnScreen: [Item: Bool] = [:]
     private static var scanning = false
+    private static var waiting: [@MainActor () -> Void] = []
+    private static var fedAt = -TimeInterval.infinity
+    private static var recheck: (@MainActor () -> Void)?
 
     /// True only when we are sure macOS shows this icon. The on-screen scan wins; preferences are a fallback.
     /// When unsure, answers false so MacMaster keeps its own icon (two icons beat none). Main thread only.
@@ -44,18 +47,44 @@ enum AppleMenuExtras {
 
     /// Looks at the real menu bar (Accessibility) off the main thread and updates `seenOnScreen`.
     private static func scan(_ done: @escaping @MainActor () -> Void) {
-        guard !scanning, AXIsProcessTrusted() else { return }
+        guard AXIsProcessTrusted() else { return }
+        // Callers that arrive while a scan runs get its answer.
+        waiting.append(done)
+        guard !scanning else { return }
         scanning = true
         DispatchQueue.global(qos: .utility).async {
             let ids = AppleMenuScanner.scan(timeout: 0.4).keys.map { $0.lowercased() }
             DispatchQueue.main.async {
                 scanning = false
-                // An empty result means the scan failed (Control Center's own icon is always there): keep the old answer.
-                guard !ids.isEmpty else { return }
-                seenOnScreen[.wifi] = ids.contains { $0.hasSuffix(".wifi") || $0.contains("airport") }
-                seenOnScreen[.battery] = ids.contains { $0.hasSuffix(".battery") }
-                MainActor.assumeIsolated { done() }
+                let callbacks = waiting
+                waiting = []
+                guard record(ids) else { return }
+                MainActor.assumeIsolated { callbacks.forEach { $0() } }
             }
+        }
+    }
+
+    /// False for an empty scan: it failed (Control Center's own icon is always there), so keep the old answer.
+    private static func record(_ ids: [String]) -> Bool {
+        guard !ids.isEmpty else { return false }
+        seenOnScreen[.wifi] = ids.contains { $0.hasSuffix(".wifi") || $0.contains("airport") }
+        seenOnScreen[.battery] = ids.contains { $0.hasSuffix(".battery") }
+        return true
+    }
+
+    /// For another scanner of the menu bar: hand over the identifiers it found, and this watcher skips its own
+    /// scan for a while.
+    @MainActor static func ingest(_ identifiers: [String]) {
+        guard record(identifiers.map { $0.lowercased() }) else { return }
+        fedAt = ProcessInfo.processInfo.systemUptime
+        recheck?()
+    }
+
+    /// Looks at the menu bar now; `done` runs on the main thread if the look succeeded.
+    @MainActor static func rescan(_ done: @escaping @MainActor () -> Void = {}) {
+        scan {
+            recheck?()
+            done()
         }
     }
 
@@ -76,15 +105,30 @@ enum AppleMenuExtras {
             if changed { onChange() }
         }
         for item in [Item.wifi, .battery] { lastSeen[item] = isVisible(item) }
-        let t = Timer(timeInterval: 6, repeats: true) { _ in
+        recheck = check
+        let t = Timer(timeInterval: 30, repeats: true) { _ in
             MainActor.assumeIsolated {
+                guard !UserPresence.shared.isAway else { return }
                 check()
-                scan(check)
+                if ProcessInfo.processInfo.systemUptime - fedAt > 10 { scan(check) }
             }
         }
-        t.tolerance = 3
+        t.tolerance = 5
         RunLoop.main.add(t, forMode: .common)
         watcher = t
+        // Icons are switched on and off in System Settings: look as soon as the user leaves it.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didDeactivateApplicationNotification, object: nil, queue: .main
+        ) { note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard app?.bundleIdentifier == "com.apple.systempreferences" else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                MainActor.assumeIsolated {
+                    check()
+                    scan(check)
+                }
+            }
+        }
         scan(check)
     }
 
@@ -119,11 +163,16 @@ struct DuplicateIconNote: View {
                 }
             }
         }
-        .onAppear { appleShown = AppleMenuExtras.isVisible(item) }
+        .onAppear { refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            appleShown = AppleMenuExtras.isVisible(item)
+            refresh()
             onChange()
         }
         .onChange(of: allow) { _, _ in onChange() }
+    }
+
+    private func refresh() {
+        appleShown = AppleMenuExtras.isVisible(item)
+        AppleMenuExtras.rescan { appleShown = AppleMenuExtras.isVisible(item) }
     }
 }

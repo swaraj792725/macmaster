@@ -18,6 +18,8 @@ final class RunningAppCache: @unchecked Sendable {
     private var byPID: [pid_t: RunningAppInfo] = [:]
     private var stale = true
     private var observing = false
+    /// Counts invalidations, so one that arrives during a rebuild is not lost.
+    private var generation = 0
 
     /// All running apps (any activation policy).
     var apps: [RunningAppInfo] {
@@ -35,12 +37,13 @@ final class RunningAppCache: @unchecked Sendable {
     }
 
     func invalidate() {
-        lock.lock(); stale = true; lock.unlock()
+        lock.lock(); generation += 1; stale = true; lock.unlock()
     }
 
     private func ensureFresh() {
         lock.lock()
         let needs = stale
+        let started = generation
         lock.unlock()
         guard needs else { return }
         startObserving()
@@ -54,7 +57,7 @@ final class RunningAppCache: @unchecked Sendable {
         }
         lock.lock()
         byPID = map
-        stale = false
+        stale = generation != started
         lock.unlock()
     }
 

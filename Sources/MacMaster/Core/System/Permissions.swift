@@ -364,6 +364,20 @@ enum Permissions {
         }
     }
 
+    // MARK: Input Monitoring
+
+    /// Not part of `Permission`: most Macs need only Accessibility. Look at this when an event tap fails to
+    /// start although Accessibility is granted (seen on macOS 27).
+    static var inputMonitoringGranted: Bool { CGPreflightListenEventAccess() }
+
+    /// Asks macOS to list MacMaster under Input Monitoring and opens that pane. For a button the user clicks.
+    static func requestInputMonitoring() {
+        if !CGRequestListenEventAccess(),
+           let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     // MARK: Notifications
 
     /// UNUserNotificationCenter only answers asynchronously, so the status is cached and
