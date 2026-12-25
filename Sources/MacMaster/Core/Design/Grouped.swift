@@ -36,9 +36,9 @@ struct GroupedSection<Content: View>: View {
             if let title {
                 HStack(spacing: 6) {
                     if let symbol {
-                        Image(systemName: SymbolKit.resolve(symbol)).font(.system(size: 11, weight: .medium))
+                        Image(systemName: SymbolKit.resolve(symbol)).font(.system(size: 12, weight: .medium))
                     }
-                    Text(title).font(.system(size: 12, weight: .semibold))
+                    Text(title).font(Theme.Font.sectionTitle)
                 }
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 4)
@@ -61,7 +61,7 @@ struct GroupedSection<Content: View>: View {
 }
 
 /// Lays out children vertically, inserting hairlines between them.
-private struct GroupedRowsLayout: _VariadicView_UnaryViewRoot {
+struct GroupedRowsLayout: _VariadicView_UnaryViewRoot {
     var inset: CGFloat
 
     @ViewBuilder

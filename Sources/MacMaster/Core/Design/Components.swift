@@ -60,13 +60,21 @@ struct PageHeader<Accessory: View>: View {
         self.colors = colors; self.accessory = accessory
     }
 
+    /// Title, icon and (unless given) subtitle from the page list, so page names match the sidebar.
+    init(section: AppSection, subtitle: String? = nil, colors: [Color] = Theme.Palette.neutral,
+         @ViewBuilder accessory: @escaping () -> Accessory = { EmptyView() }) {
+        self.init(title: section.title, subtitle: subtitle ?? section.blurb, symbol: section.symbol,
+                  colors: colors, accessory: accessory)
+    }
+
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
             IconTile(symbol: symbol, colors: colors, size: 30)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(Theme.Font.pageTitle)
                     .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
                 Text(subtitle)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -86,6 +94,7 @@ struct Page<Content: View>: View {
     var jump: [PageJump] = []
     @ViewBuilder var content: () -> Content
     @State private var router = AppSearchRouter.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(spacing: CGFloat = Theme.spacing, jump: [PageJump] = [], @ViewBuilder content: @escaping () -> Content) {
         self.spacing = spacing
@@ -103,10 +112,11 @@ struct Page<Content: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.automatic)
+            .overlay(ToastOverlay())
             .safeAreaInset(edge: .top, spacing: 0) {
                 if !jump.isEmpty {
                     PageJumpBar(items: jump) { id in
-                        withAnimation(.smooth(duration: 0.35)) { proxy.scrollTo(id, anchor: .top) }
+                        withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { proxy.scrollTo(id, anchor: .top) }
                     }
                 }
             }
@@ -123,7 +133,7 @@ struct Page<Content: View>: View {
             guard router.pending == target else { return }
             router.pending = nil
             guard let anchor = target.anchor else { return }
-            withAnimation(.smooth(duration: 0.35)) { proxy.scrollTo(anchor, anchor: .top) }
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { proxy.scrollTo(anchor, anchor: .top) }
             router.flash(anchor)
         }
     }
@@ -136,11 +146,12 @@ struct SectionTitle: View {
         HStack(spacing: 6) {
             if let symbol {
                 Image(systemName: SymbolKit.resolve(symbol))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .font(Theme.Font.sectionTitle)
             }
-            Text(text).font(.system(size: 13, weight: .semibold))
+            Text(text).font(Theme.Font.sectionTitle)
         }
+        .foregroundStyle(.secondary)
+        .accessibilityAddTraits(.isHeader)
         .padding(.top, 2)
     }
 }
@@ -208,11 +219,12 @@ struct RingGauge: View {
     var valueText: String? = nil
     /// For health-style values: turns orange/red when the level gets LOW instead of high.
     var higherIsBetter = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let clamped = min(max(fraction, 0), 1)
         // Only a status hue is honored; decorative colors fall back to the accent (orange/red when high).
-        let custom = colors?.last.flatMap { Theme.isStatus($0) ? $0 : nil }
+        let custom = colors.flatMap { Theme.statusHue(of: $0) }
         let base = custom ?? (higherIsBetter ? Theme.gaugeColor(1 - clamped, warn: 0.2, critical: 0.3) : Theme.gaugeColor(clamped))
         ZStack {
             Circle().stroke(Color.primary.opacity(0.08), lineWidth: lineWidth)
@@ -220,7 +232,7 @@ struct RingGauge: View {
                 .trim(from: 0, to: max(0.0005, clamped))
                 .stroke(base, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .animation(.smooth, value: clamped)
+                .animation(reduceMotion ? nil : .smooth, value: clamped)
             VStack(spacing: 0) {
                 Text(valueText ?? Fmt.percent(clamped))
                     .font(.system(size: max(11, lineWidth * 1.5), weight: .semibold))
@@ -242,6 +254,7 @@ struct CapsuleBar: View {
     let fraction: Double
     var color: Color? = nil
     var height: CGFloat = 8
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         let f = min(max(fraction, 0), 1)
         let c = color ?? Theme.gaugeColor(f)
@@ -251,7 +264,7 @@ struct CapsuleBar: View {
                 Capsule()
                     .fill(c)
                     .frame(width: max(height, geo.size.width * f))
-                    .animation(.smooth, value: f)
+                    .animation(reduceMotion ? nil : .smooth, value: f)
             }
         }
         .frame(height: height)
@@ -290,34 +303,28 @@ struct Sparkline: View {
 struct PermissionBanner: View {
     let permission: Permission
     var reason: String
-    @State private var granted = false
+    /// For popovers and rows: smaller, buttons under the text.
+    var compact = false
 
     var body: some View {
-        Group {
-            if !granted {
-                HStack(spacing: 12) {
-                    IconTile(symbol: "lock.shield.fill", colors: Theme.Palette.orange, size: 28)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(permission.title) needed").font(.headline)
-                        Text(reason).font(.callout).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 12)
-                    Button("Recheck") { granted = Permissions.isGranted(permission) }
-                        .buttonStyle(.mmSecondary)
-                    Button("Grant Access") { Permissions.request(permission) }
-                        .buttonStyle(.mmPrimary)
+        let watcher = PermissionWatcher.shared
+        if !watcher.isGranted(permission) {
+            // On in System Settings but not working: asking again does nothing, the old entry has to be replaced.
+            let broken = permission == .accessibility && watcher.accessibilityBroken
+            Banner(kind: .warning, title: "\(permission.title) needed",
+                   message: broken ? "\(reason) It is switched on in System Settings but not working. Press Fix, then switch MacMaster on again." : reason,
+                   symbol: "lock.shield.fill", compact: compact) {
+                Button("Recheck") { watcher.refreshSoon(after: 0) }
+                    .buttonStyle(.mmSecondary)
+                    .fixedSize()
+                Button(broken ? "Fix" : "Grant Access") {
+                    if broken { Permissions.repairAccessibility() } else { Permissions.request(permission) }
+                    watcher.refreshSoon(after: 1.5)
                 }
-                .padding(Theme.spacing)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.warn.opacity(0.08),
-                            in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .strokeBorder(Theme.warn.opacity(0.25), lineWidth: 0.5))
+                    .buttonStyle(.mmPrimary)
+                    .fixedSize()
             }
-        }
-        .onAppear { granted = Permissions.isGranted(permission) }
-        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
-            granted = Permissions.isGranted(permission)
+            .onAppear { watcher.refreshSoon() }
         }
     }
 }
@@ -342,6 +349,8 @@ struct EmptyStateView: View {
     let symbol: String
     let title: String
     var message: String = ""
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
     var body: some View {
         VStack(spacing: 10) {
             Image(systemName: SymbolKit.resolve(symbol))
@@ -353,6 +362,10 @@ struct EmptyStateView: View {
             if !message.isEmpty {
                 Text(message).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     .frame(maxWidth: 380)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let actionTitle, let action {
+                Button(actionTitle, action: action).buttonStyle(.mmPrimary).padding(.top, 4)
             }
         }
         .frame(maxWidth: .infinity)

@@ -49,8 +49,7 @@ struct IconTile: View {
     /// Big tiles are compressed so hero icons stay modest.
     private var side: CGFloat { size <= 28 ? size : 28 + (size - 28) * 0.3 }
     private var hue: Color {
-        guard let c = colors.last, Theme.isStatus(c) else { return Theme.ink }
-        return c
+        Theme.statusHue(of: colors) ?? Theme.ink
     }
 
     var body: some View {

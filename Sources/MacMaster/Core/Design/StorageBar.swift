@@ -22,6 +22,7 @@ struct SegmentedBar: View {
     let segments: [StorageSegment]
     let total: Double
     var height: CGFloat = 8
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geo in
@@ -40,7 +41,7 @@ struct SegmentedBar: View {
             .frame(width: width, height: height, alignment: .leading)
             .background(Color.primary.opacity(0.08))
             .clipShape(RoundedRectangle(cornerRadius: height * 0.36, style: .continuous))
-            .animation(.smooth, value: segments.map(\.bytes))
+            .animation(reduceMotion ? nil : .smooth, value: segments.map(\.bytes))
         }
         .frame(height: height)
     }

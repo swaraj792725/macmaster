@@ -16,6 +16,10 @@ enum Theme {
         static let medium: CGFloat = 12
         static let card: CGFloat = 14
         static let hero: CGFloat = 20
+        /// Buttons, shortcut recorders, search fields.
+        static let control: CGFloat = 7
+        /// Small tiles and inner surfaces.
+        static let tile: CGFloat = 10
     }
 
     /// Spacing scale.
@@ -25,7 +29,28 @@ enum Theme {
         static let m: CGFloat = 12
         static let l: CGFloat = 16
         static let xl: CGFloat = 24
+        static let xxs: CGFloat = 2
+        static let s6: CGFloat = 6
+        static let ml: CGFloat = 10
+        static let lx: CGFloat = 14
     }
+
+    /// Type scale.
+    enum Font {
+        static let pageTitle = SwiftUI.Font.system(size: 17, weight: .semibold)
+        static let itemTitle = SwiftUI.Font.headline
+        static let sectionTitle = SwiftUI.Font.system(size: 13, weight: .semibold)
+        static let value = SwiftUI.Font.system(size: 18, weight: .semibold).monospacedDigit()
+        static let heroValue = SwiftUI.Font.system(size: 26, weight: .semibold).monospacedDigit()
+        static let badge = SwiftUI.Font.caption2.weight(.semibold)
+    }
+
+    /// Neutral fills (on top of the page or a card).
+    static let fillSubtle = Color.primary.opacity(0.05)
+    static let fill = Color.primary.opacity(0.07)
+    static let fillStrong = Color.primary.opacity(0.12)
+    /// Empty part of gauges and bars.
+    static let track = Color.primary.opacity(0.08)
 
     /// The one accent of the app: the user's macOS accent color.
     static let accent = Color.accentColor
@@ -43,10 +68,10 @@ enum Theme {
         static let neutral = [Theme.ink, Theme.ink]
 
         // Status hues: the only real colors.
-        static let green   = [Color(hex: 0x30B455), Color(hex: 0x30B455)]
-        static let orange  = [Color(hex: 0xF0900A), Color(hex: 0xF0900A)]
-        static let red     = [Color(hex: 0xF0453A), Color(hex: 0xF0453A)]
-        static let yellow  = [Color(hex: 0xE0A800), Color(hex: 0xE0A800)]
+        static let green   = [Theme.good, Theme.good]
+        static let orange  = [Theme.warn, Theme.warn]
+        static let red     = [Theme.bad, Theme.bad]
+        static let yellow  = [Theme.caution, Theme.caution]
 
         // Decorative hues, kept as names so call sites still read well. All neutral.
         static let blue    = neutral
@@ -77,9 +102,45 @@ enum Theme {
         static let thermal = Color.primary.opacity(0.45)
     }
 
-    static let good = Color(hex: 0x30B455)
-    static let warn = Color(hex: 0xF0900A)
-    static let bad = Color(hex: 0xF0453A)
+    /// Status colours. Darker in light mode so they stay readable as small text.
+    static let good = adaptive(light: 0x1B7F37, dark: 0x30B455)
+    static let warn = adaptive(light: 0xA65F00, dark: 0xF0900A)
+    static let bad = adaptive(light: 0xD32F26, dark: 0xF0453A)
+    static let info = accent
+    /// One instance, so that equality checks recognise `Palette.yellow`.
+    private static let caution = adaptive(light: 0x8A6800, dark: 0xE0A800)
+
+    private static func adaptive(light: UInt32, dark: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            NSColor(Color(hex: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light))
+        })
+    }
+
+    /// Fixed reds, oranges and greens that screens pass in to mean a status.
+    private static let goodAliases = [0x30B455, 0x30D158, 0x22C55E, 0x4ADE80, 0x16A34A, 0x10B981, 0x28B84A, 0x34D399].map { Color(hex: $0) }
+    private static let warnAliases = [0xF0900A, 0xFF9F0A, 0xFF9500, 0xFF8A00, 0xF59E0B, 0xF97316, 0xFB923C, 0xE08A00, 0xFBBF24].map { Color(hex: $0) }
+    private static let badAliases = [0xF0453A, 0xFF453A, 0xFF3B30, 0xEF4444, 0xDC2626, 0xF87171].map { Color(hex: $0) }
+
+    /// The theme colour a status-like colour stands for, or nil for decoration.
+    static func statusColor(_ c: Color) -> Color? {
+        if c == good || c == .green || goodAliases.contains(c) { return good }
+        if c == caution { return caution }
+        if c == warn || c == .orange || c == .yellow || warnAliases.contains(c) { return warn }
+        if c == bad || c == .red || badAliases.contains(c) { return bad }
+        return nil
+    }
+
+    /// Status hue of an icon or gauge. A gradient of different hues is decoration, even if one end looks like a status.
+    static func statusHue(of colors: [Color]) -> Color? {
+        guard let c = colors.last else { return nil }
+        if isSemantic(c) { return c }
+        return colors.allSatisfy { $0 == c } ? statusColor(c) : nil
+    }
+
+    private static func isSemantic(_ c: Color) -> Bool {
+        c == good || c == warn || c == bad || c == caution
+            || c == .red || c == .orange || c == .green || c == .yellow
+    }
 
     /// Level → status color (good / warn / bad). Use where the color itself is the message.
     static func levelColor(_ fraction: Double, warn: Double = 0.7, critical: Double = 0.9) -> Color {
@@ -95,25 +156,22 @@ enum Theme {
         return accent
     }
 
-    /// True for the status hues (ours and SwiftUI's). Everything else is decoration and renders neutral.
-    static func isStatus(_ c: Color) -> Bool {
-        c == good || c == warn || c == bad || c == Palette.yellow[0]
-            || c == .red || c == .orange || c == .green || c == .yellow
-    }
+    /// True for status hues (ours, SwiftUI's and the usual hex reds, oranges and greens).
+    static func isStatus(_ c: Color) -> Bool { statusColor(c) != nil }
 
     /// One accent ramp for multi-part bars: decorative colors become steps of the accent, status colors are kept.
     static func ramp(_ colors: [Color]) -> [Color] {
         let steps: [Double] = [1, 0.6, 0.36, 0.2, 0.12]
         var n = 0
         return colors.map { c in
-            if isStatus(c) { return c }
+            if isSemantic(c) { return c }
             defer { n += 1 }
             return accent.opacity(steps[min(n, steps.count - 1)])
         }
     }
 
-    /// Tint for filled controls: status colors pass through, anything decorative becomes the accent.
-    static func controlTint(_ c: Color) -> Color { isStatus(c) ? c : accent }
+    /// Tint for filled controls: status colors map to the theme's, anything decorative becomes the accent.
+    static func controlTint(_ c: Color) -> Color { statusColor(c) ?? accent }
 
     static func gradient(_ colors: [Color]) -> LinearGradient {
         LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -217,7 +275,9 @@ enum Fmt {
         return f.string(from: seconds) ?? "—"
     }
 
+    /// In the unit the user picked in macOS. Input is always Celsius.
     static func temperature(_ celsius: Double) -> String {
-        String(format: "%.0f°C", celsius)
+        Measurement(value: celsius, unit: UnitTemperature.celsius).formatted(
+            .measurement(width: .abbreviated, usage: .general, numberFormatStyle: .number.precision(.fractionLength(0))))
     }
 }
