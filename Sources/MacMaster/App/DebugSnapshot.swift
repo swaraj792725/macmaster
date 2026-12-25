@@ -19,6 +19,7 @@ enum DebugSnapshot {
             return
         }
         guard let dir = ProcessInfo.processInfo.environment["MM_SNAPSHOT_DIR"] else { return }
+        parkMainWindow()
         let only = ProcessInfo.processInfo.environment["MM_SNAPSHOT_SECTIONS"]?.split(separator: ",").map(String.init)
         let sections = AppSection.allCases.filter { only?.contains($0.rawValue) ?? true }
         Task { @MainActor in
@@ -105,6 +106,26 @@ enum DebugSnapshot {
         try? rep.representation(using: .png, properties: [:])?.write(to: url)
     }
 
+    /// Tall renders draw each page in a window of their own, so the main window only gets in the user's way:
+    /// keep it closed for the first seconds, while SwiftUI is still opening it. Also no second Dock icon.
+    private static func parkMainWindow() {
+        let env = ProcessInfo.processInfo.environment
+        guard env["MM_SNAPSHOT_HEIGHT"] != nil, env["MM_SNAPSHOT_ONSCREEN"] == nil else { return }
+        NSApp.setActivationPolicy(.accessory)
+        Task { @MainActor in
+            for _ in 0..<60 {
+                for w in NSApp.windows where w.isVisible && w.styleMask.contains(.titled) && w.frame.width > 600 { w.orderOut(nil) }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
+    }
+
+    /// Snapshot windows are drawn here, off every screen, so a run doesn't cover what the user is doing.
+    /// `MM_SNAPSHOT_ONSCREEN=1` puts them back in the corner of the screen.
+    private static var offscreen: NSPoint {
+        ProcessInfo.processInfo.environment["MM_SNAPSHOT_ONSCREEN"] != nil ? .zero : NSPoint(x: -30000, y: -30000)
+    }
+
     static func captureTall(_ section: AppSection, height: CGFloat, dark: Bool, to url: URL) async {
         await captureTall(AnyView(section.view), height: height, dark: dark, to: url)
     }
@@ -116,7 +137,7 @@ enum DebugSnapshot {
             .background(Color(nsColor: .windowBackgroundColor))
             .environment(\.colorScheme, dark ? .dark : .light)
         let host = NSHostingView(rootView: root)
-        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
+        let window = NSWindow(contentRect: NSRect(origin: offscreen, size: size), styleMask: [.borderless],
                               backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         window.contentView = host
@@ -142,8 +163,8 @@ enum DebugSnapshot {
         let host = NSHostingView(rootView: view
             .background(Color(nsColor: .windowBackgroundColor))   // cacheDisplay skips the window background
             .environment(\.colorScheme, dark ? .dark : .light))
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 900), styleMask: [.borderless],
-                              backing: .buffered, defer: false)
+        let window = NSWindow(contentRect: NSRect(origin: offscreen, size: NSSize(width: width, height: 900)),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         window.contentView = host
         window.backgroundColor = .windowBackgroundColor
